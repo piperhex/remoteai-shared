@@ -35,7 +35,8 @@ export function BrowserAgentSetting({ client, reload, t }: { client: BrowserClie
       void subscription.then(unsubscribe => unsubscribe?.());
     };
   }, [client, request]);
-  const options = [{ key: 'system', label: t('market.browserAgentSystem') }, { key: 'chrome', label: 'Chrome' },
+  const options = [{ key: 'system', label: t('market.browserAgentSystem') },
+    { key: 'chrome', label: t('market.browserAgentChrome') },
     ...(catalog?.profiles.map(p => ({ key: p.id, label: p.name })) ?? [])];
   const choose = async (id: string) => {
     setOpen(false);
