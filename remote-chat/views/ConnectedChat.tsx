@@ -34,6 +34,7 @@ import { ChatThreads } from './ChatThreads';
 import { ChatThreadFilter } from './ChatThreadFilter';
 import { ChatListButton } from './ChatListButton';
 import { ChatSidebar } from './ChatSidebar';
+import { FocusModeButton, type GuiFocusMode } from '../../conversation/FocusModeButton';
 import { useDesktopLayout, usePanelVisibility } from '../../layout/useDesktopLayout';
 import { ChatDevices } from './ChatDevices';
 import { ChatConnectionInfo } from './ChatConnectionInfo';
@@ -83,6 +84,7 @@ export interface ConnectedChatProps {
   draggableHeader?: boolean;
   scrollableComposer?: boolean;
   renderSidebar?: (actions: ChatSidebarActions) => ReactNode;
+  focusMode?: GuiFocusMode;
   renderUserMessage?: RenderUserMessage;
   renderHistory?: boolean;
   composerHeader?: ReactNode;
@@ -117,7 +119,8 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
   chooseLocal, localSystem, accountPicker, headerActions, headerConnectionActions, headerEnd, renderSidebar, composerHeader,
   conversationFooter, renderUserMessage, renderHistory = true, draggableHeader, scrollableComposer,
   readClipboardImages, nativeFileDrop, desktopDiffs, deviceRefresh, cliVersion, openAccounts,
-  workspacePage, onWorkspaceChange, acceptDownload, acceptBrowserAnnotation, requestedThread }: ConnectedChatProps) {
+  workspacePage, onWorkspaceChange, acceptDownload, acceptBrowserAnnotation, requestedThread,
+  focusMode }: ConnectedChatProps) {
   useLanguage();
   const cli = useCliGui();
   const external = Boolean(cli && cli.state.engine !== 'codex' && !workspacePage);
@@ -268,6 +271,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
         <ListToggleIcon size={21} />
       </button> : <ChatListButton client={controller.guiAccounts} active={active && foreground} ready={ready}
         expanded={listOpen} onClick={listOpen ? drawerMotion.closeDrawer : drawerMotion.openDrawer} />}
+      {desktop && !listOpen && focusMode && <FocusModeButton {...focusMode} />}
       <div className="chat-grow" data-tauri-drag-region={draggableHeader || undefined}>
         <h2 data-tauri-drag-region={draggableHeader || undefined}>
           {external && cli ? cli.state.selected?.title || t(engineNames[cli.state.engine]) : workspacePage?.title ?? (state.selected
@@ -353,9 +357,12 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       motion={drawerMotion}
       headingExtra={!renderSidebar && <>
         <ChatThreadFilter state={state} controller={controller} />
-        {desktop && <button className="chat-back chat-sidebar-new" type="button"
-          aria-label={t("client.chat.newChat")} title={t("client.chat.newChat")}
-          disabled={state.sending} onClick={() => newChat()}><Plus size={20} aria-hidden="true" /></button>}
+        {desktop && <div className="chat-sidebar-actions">
+          {focusMode && <FocusModeButton {...focusMode} />}
+          <button className="chat-back chat-sidebar-new" type="button"
+            aria-label={t("client.chat.newChat")} title={t("client.chat.newChat")}
+            disabled={state.sending} onClick={() => newChat()}><Plus size={20} aria-hidden="true" /></button>
+        </div>}
       </>}>
       {renderSidebar ? renderSidebar({ newChat, onClose: selectedFromList, openSearch: () => setSearching(true) })
         : <ChatThreads state={state} controller={controller} newChat={newChat} onClose={selectedFromList}

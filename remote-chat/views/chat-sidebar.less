@@ -3,9 +3,11 @@
 .chat-sidebar-heading, .chat-drawer-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .chat-sidebar-heading > strong, .chat-drawer-heading > strong { flex-shrink: 0; }
 .chat-sidebar .chat-sidebar-heading {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 4px;
   > strong { grid-area: 1 / 1; }
-  > .chat-sidebar-new { grid-area: 1 / 2; }
+  > .chat-sidebar-actions { grid-area: 1 / 2; display: flex; align-items: center; }
+  .chat-sidebar-actions .ant-btn-icon { display: inline-flex; }
+  .chat-sidebar-new { min-width: 32px; }
   > .chat-thread-filter { grid-area: 2 / 1 / 3 / -1; }
 }
 .chat-thread-filter {
