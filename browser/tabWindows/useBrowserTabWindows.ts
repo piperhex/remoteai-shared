@@ -131,6 +131,7 @@ export function useBrowserTabWindows(browser: Browser, root: () => HTMLElement |
       if (tab) { browser.showTab(tab); claim(tab.id); }
     };
     return { ...browser, tabs, activeId, onSelect: select, onCloseTab: (tab: string) => close([tab]),
+      onExitIncognito: (tab: string) => { if (tab === activeId) claim(browser.onExitIncognito(tab, tabs)); },
       onCloseTabs: close, onDropTabOutside: transfer, onFloatTab: startFloat, findTabDrop: destination,
       onNewTab: (incognito = false) => claim(browser.onNewTab(incognito)),
       onOpenDataPage: (kind: BrowserDataPageKind, opener: string, client?: BrowserClient) =>

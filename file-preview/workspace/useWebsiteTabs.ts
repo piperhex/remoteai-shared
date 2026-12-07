@@ -1,3 +1,4 @@
+import { nearestRegularTab } from '../../browser/incognitoTabs';
 import { useCallback, useContext, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { message } from 'antd';
@@ -209,6 +210,14 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
     onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) =>
       setState(current => ({ ...current, ...openExtensionOptionsTab(current.tabs, page, url) })),
     onCloseTab: close, onCloseTabs: closeTabs, onNewTab,
+    onExitIncognito: (id: string, windowTabs = currentTabs.current) => {
+      if (!windowTabs.find(tab => tab.id === id)?.incognito) return;
+      const regular = nearestRegularTab(windowTabs, id);
+      removeTabs([id]);
+      if (!regular) return onNewTab(false);
+      setState(current => ({ ...current, activeId: regular.id }));
+      return regular.id;
+    },
     onReorderTab: (id: string, targetId: string, after: boolean) =>
       setState(current => ({ ...current, tabs: reorderBrowserTabs(current.tabs, id, targetId, after) })),
     onOpenDataPage: (kind: BrowserDataPageKind, opener: string, owner?: typeof client) =>

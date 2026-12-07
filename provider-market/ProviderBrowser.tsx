@@ -23,7 +23,7 @@ import { BookmarkManager } from '../browser/bookmarks/BookmarkManager';
 import './providerBrowser.css';
 import '../browser/browserChrome.css';
 import { isTauri } from '@tauri-apps/api/core';
-import { IncognitoIcon } from '../browser/IncognitoIcon';
+import { IncognitoMenu, type IncognitoMenuKind } from '../browser/IncognitoMenu';
 import { isDesktopApp, isHostedWebApp } from '../platform/localBackend';
 import { useCompactBrowser } from '../browser/bookmarks/useCompactBrowser';
 import { MobileBrowserToolbar, MobileTabManagerToolbar } from '../browser/MobileBrowserToolbar';
@@ -76,7 +76,7 @@ export interface BrowserWindowProps {
   title?: string;
   open: boolean; tabs: BrowserTab[]; activeId: string; language: Language;
   onSelect: (id: string) => void; onCloseTab: (id: string) => void; onNewTab: (incognito?: boolean) => void; onClose: () => void;
-  onCloseTabs: (ids: string[]) => void;
+  onCloseTabs: (ids: string[]) => void; onExitIncognito: (id: string) => void;
   onReorderTab?: ReorderBrowserTab;
   onTabTitle?: (id: string, page: BrowserPageTitle, requested: string) => void;
   onDropTabOutside?: (drop: TabDrop) => void;
@@ -154,7 +154,14 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const selectTab = (id: string) => { props.onSelect(id); setManager(false); };
   const tabAnnotation = useTabAnnotationRequest(open && !showManager ? activeId : undefined, selectTab);
   const annotate = annotation.enabled ? tabAnnotation.annotate : undefined;
-  const add = (incognito = tab?.incognito) => { props.onNewTab(incognito); setManager(false); setQuery(''); };
+  const add = (incognito = false) => { props.onNewTab(incognito); setManager(false); setQuery(''); };
+  const [privateMenu, setPrivateMenu] = useState<{ id: string; kind: IncognitoMenuKind }>();
+  useEffect(() => { setPrivateMenu(undefined); }, [open, activeId]);
+  const privateMenuOpen = open && privateMenu?.id === activeId;
+  const incognitoMenu = (kind: IncognitoMenuKind) => <IncognitoMenu kind={kind} t={t}
+    open={privateMenuOpen && privateMenu?.kind === kind} add={add} exit={() => props.onExitIncognito(activeId)}
+    onOpenChange={value => setPrivateMenu(current => value ? { id: activeId, kind }
+      : current?.kind === kind ? undefined : current)} />;
   const closeTabs = (ids: string[]) => {
     if (tabs.every(tab => ids.includes(tab.id))) { setManager(false); setQuery(''); }
     props.onCloseTabs(ids);
@@ -260,8 +267,8 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       <BrowserTabs tabs={tabs} activeId={activeId} visible={open} t={t} language={props.language} visits={records.pages}
         reference={reference} annotate={annotate} loadingTabs={loadingTabs} dragging={bookmarks.dragging} windowDragRegion={Boolean(props.windowControls)}
         select={props.onSelect} close={props.onCloseTab} closeTabs={props.onCloseTabs} menuChanged={setMenuOpen} />
-      <button aria-label={t('market.browserNewTab')} title={t('market.browserNewTab')}
-        onClick={() => add()}><Plus size={17} /></button>
+      {tab?.incognito ? incognitoMenu('new') : <button aria-label={t('market.browserNewTab')}
+        title={t('market.browserNewTab')} onClick={() => add()}><Plus size={17} /></button>}
     </div>
     {!props.embedded && <button className="pm-browser-close" aria-label={t('market.close')} title={t('market.close')}
       onClick={props.onClose}><X size={19} /></button>}
@@ -286,8 +293,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       fullscreen={props.fullscreen} toggleFullscreen={props.toggleFullscreen}
       submitAddress={submitAddress}
       action={(action) => { if (tab) props.onAction(tab.id, action); }} t={t}
-      actions={<>{tab?.incognito ? <span className="browser-incognito-badge"><IncognitoIcon aria-hidden size="1.2em" />
-        {t('market.browserIncognito')}</span> : <BrowserExtensions t={t} extensions={extensions} controls={extensionControls} />}
+      actions={<>{tab?.incognito ? incognitoMenu('exit') : <BrowserExtensions t={t} extensions={extensions} controls={extensionControls} />}
         {props.actions}</>}
       zoomAnchor={setZoomAnchor} star={bookmarks.star} settings={bookmarks.settings} />}
     {!mobileFullscreen && !showManager && !(tab && home.isHome(tab.id)) && bookmarks.bar}{bookmarks.overlays}
@@ -307,7 +313,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       onCloseTab: id => closeTabs([id]) }}
       home={home.isHome} bookmarks={bookmarks.showAll} t={t} manager={showManager} compact={compact} query={query}
       desktopTabs={desktopTabs} zoomAnchor={zoomAnchor} mouseEnabled={mouseEnabled}
-      blocked={!!annotation.editor || !!popupVisible || bookmarks.dragging || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
+      blocked={!!annotation.editor || !!popupVisible || bookmarks.dragging || !nativeOverlay && (addressOpen || menuOpen || privateMenuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
         || !!dataPanel || !!records.candidate || !!records.focus)}
       loadingChanged={loadingChanged}
       recordVisit={records.recordVisit} updatePage={records.updatePage} renderDataPage={renderDataPage}
