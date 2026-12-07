@@ -6,11 +6,11 @@ import { uiText } from '../localization/uiText';
 import type { MarketText } from '../provider-market/i18n';
 
 /** Remote page images have no native webpage menu. Retain their copy/save actions here. */
-export function BrowserPreviewMenu({ active, source, annotate, t, children }: {
-  active: boolean; source: string; annotate?: () => void; t: MarketText; children: ReactElement;
+export function BrowserPreviewMenu({ active, source, annotate, reference, t, children }: {
+  active: boolean; source: string; annotate?: () => void; reference?: () => void; t: MarketText; children: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<{ source: string; annotate?: () => void }>();
+  const [selected, setSelected] = useState<{ source: string; annotate?: () => void; reference?: () => void }>();
   useEffect(() => { if (!active) setOpen(false); }, [active]);
   const perform = async (action: 'copy' | 'save') => {
     setOpen(false);
@@ -24,8 +24,10 @@ export function BrowserPreviewMenu({ active, source, annotate, t, children }: {
     }
   };
   return <ThreadContextMenu open={open && active} disabled={!active} onOpenChange={value => {
-    setOpen(value); if (value) setSelected({ source, annotate });
+    setOpen(value); if (value) setSelected({ source, annotate, reference });
   }} menu={{ 'aria-label': t('market.browserTabActions'), items: [
+    { key: 'reference', label: uiText('client.chat.quote'), disabled: !reference,
+      onClick: () => { setOpen(false); selected?.reference?.(); } },
     { key: 'annotate', label: t('market.browserAnnotateAndReference'), disabled: !annotate,
       onClick: () => { setOpen(false); selected?.annotate?.(); } },
     { type: 'divider' },

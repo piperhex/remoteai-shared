@@ -1,3 +1,4 @@
+import { BrowserFrameMenu } from './BrowserFrameMenu';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { BrowserSurfaceProps } from '../../provider-market/ProviderBrowser';
 import { readPageIcons } from '../icons/pageIcons';
@@ -14,7 +15,7 @@ export function BrowserFrame(props: BrowserSurfaceProps & { onError: () => void 
 }
 
 /** Browser-hosted previews cannot retain a cross-origin document when cancelling its navigation. */
-function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPageTitle, t, onError, ownerDocument }:
+function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPageTitle, onReference, onAnnotate, t, onError, ownerDocument }:
   BrowserSurfaceProps & { onError: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const titleObserver = useRef<MutationObserver>();
@@ -55,7 +56,8 @@ function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPag
     }
     current.current.onLoadingChange?.(false);
   }, [command]);
-  return <iframe ref={frame} key={attempt} src={arrival.current.url ?? tab.url}
+  return <BrowserFrameMenu key={attempt} frame={frame} active={active} reference={onReference} annotate={onAnnotate} t={t}>
+    <iframe ref={frame} key={attempt} src={arrival.current.url ?? tab.url}
     data-browser-frame={tab.url} title={tab.title || t('market.browserNewTab')}
     allow="microphone; camera; geolocation; fullscreen"
     sandbox={`allow-scripts allow-forms allow-same-origin${managed ? ' allow-downloads' : ''}`}
@@ -83,5 +85,5 @@ function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPag
       }
     }} onError={() => {
       current.current.onLoadingChange?.(false); onError();
-    }} />;
+    }} /></BrowserFrameMenu>;
 }

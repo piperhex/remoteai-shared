@@ -8,14 +8,14 @@ interface Props {
   tab: BrowserTab; tabs: BrowserTab[]; active: boolean; loading: boolean; menuOpen: boolean; t: MarketText;
   select: (id: string) => void; close: (id: string) => void; closeTabs: (ids: string[]) => void;
   setMenuOpen: (open: boolean) => void;
-  descriptionId?: string; annotate?: (id: string) => void;
+  reference?: () => void; descriptionId?: string; annotate?: (id: string) => void;
 }
 
 export function BrowserTabItem({ tab, tabs, active, loading, menuOpen, t, select, close, closeTabs, setMenuOpen,
-  descriptionId, annotate }: Props) {
+  descriptionId, annotate, reference }: Props) {
   const name = tab.title || t('market.browserNewTab');
   const index = tabs.findIndex(entry => entry.id === tab.id);
-  return <BrowserTabContextMenu tab={tab} tabs={tabs} t={t} closeTabs={closeTabs} annotate={annotate}
+  return <BrowserTabContextMenu tab={tab} tabs={tabs} t={t} closeTabs={closeTabs} annotate={annotate} reference={reference}
     open={menuOpen} setOpen={setMenuOpen}>
     {gesture => <div {...gesture} className={`pm-browser-tab${active ? ' active' : ''}`}
       data-overflow-tab data-path={tab.id} data-active={active}>

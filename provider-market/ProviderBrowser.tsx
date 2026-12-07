@@ -8,11 +8,14 @@ import { mousePreference } from '../browser/mouse/mousePreference';
 import { marketText, type MarketText } from './i18n';
 import type { Language } from '@remoteai/i18n';
 import { useCaptureSelectedTab, useTabAnnotationRequest } from '../browser/useTabAnnotationRequest';
+import { useBrowserPageReference } from '../browser/references/useBrowserPageReference';
+import { useNativePageAnnotation } from '../browser/useNativePageAnnotation';
 import { useBrowserAnnotation } from '../browser/useBrowserAnnotation';
 import { useSearchEngine } from '../browser/useSearchEngine';
 import { SearchEngineManager } from '../browser/SearchEngineManager';
 import { BrowserSearchSetting } from '../browser/BrowserSearchSetting';
 import type { BrowserAction, BrowserDataPage, BrowserDataPageKind, BrowserPageTitle, BrowserTab } from './browserState';
+import { BrowserCloseShortcut } from '../browser/BrowserCloseShortcut';
 import { BrowserTabs } from './BrowserTabs';
 import { BrowserToolbar } from '../browser/BrowserToolbar';
 import { useBrowserBookmarks } from '../browser/bookmarks/useBrowserBookmarks';
@@ -58,6 +61,7 @@ const useMousePreference = mousePreference(() => localStorage);
 export interface BrowserSurfaceProps {
   ownerDocument?: Document;
   onAnnotate?: () => void;
+  onReference?: () => void;
   tab: BrowserTab; active: boolean; command: { sequence: number; action: BrowserAction } | null;
   onNavigate: (url: string) => void; t: MarketText;
   onPopup: (url: string) => void;
@@ -117,6 +121,11 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const [mappingsOpen, setMappingsOpen] = useState(false);
   const [dataPanel, setDataPanel] = useState<'history' | 'passwords'>();
   const client = useContext(BrowserClientContext);
+  const reference = useBrowserPageReference({ tabs, pages: annotation.pages, enabled: open && !!props.embedded,
+    referenced: props.onReferenced });
+  useNativePageAnnotation({ tab: open ? tab : undefined, client, label: t('market.browserAnnotateAndReference'),
+    referenceLabel: uiText('client.chat.quote', {}, props.language), reference: tab && reference(tab),
+    close: () => props.onCloseTab(activeId), enabled: annotation.enabled, capture: annotation.open });
   const managingExtensions = tab?.dataPage?.kind === 'extensions';
   const extensionSource = managingExtensions ? tabs.find(entry => entry.id === tab.dataPage?.sourceId) : undefined;
   const extensions = useExtensions(open && (!compact || managingExtensions));
@@ -182,7 +191,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     document.documentElement.style.overscrollBehaviorX = 'none';
     return () => { document.documentElement.style.overscrollBehaviorX = previous; };
   }, [compact, open]);
-  const bookmarks = useBrowserBookmarks({ tab: displayTab, t, annotation, owner: props.popupDocument,
+  const bookmarks = useBrowserBookmarks({ tab: displayTab, t, annotation, reference: displayTab && reference(displayTab), owner: props.popupDocument,
     openManager: () => props.onOpenDataPage('bookmarks', activeId),
     newFolderLabel: uiText('client.projectBrowser.newFolder', {}, props.language),
     settingsContent: dismiss => <>
@@ -247,7 +256,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     {props.tabBarStart}
     <div className="pm-browser-tab-controls">
       <BrowserTabs tabs={tabs} activeId={activeId} visible={open} t={t} language={props.language} visits={records.pages}
-        annotate={annotate} loadingTabs={loadingTabs} dragging={bookmarks.dragging} windowDragRegion={Boolean(props.windowControls)}
+        reference={reference} annotate={annotate} loadingTabs={loadingTabs} dragging={bookmarks.dragging} windowDragRegion={Boolean(props.windowControls)}
         select={props.onSelect} close={props.onCloseTab} closeTabs={props.onCloseTabs} menuChanged={setMenuOpen} />
       <button aria-label={t('market.browserNewTab')} title={t('market.browserNewTab')}
         onClick={props.onNewTab}><Plus size={17} /></button>
@@ -256,7 +265,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       onClick={props.onClose}><X size={19} /></button>}
     {props.windowControls && <><div className="pm-browser-window-drag-region" data-tauri-drag-region />
       {props.windowControls}</>}</div>;
-  return <>
+  return <BrowserCloseShortcut close={open && tab ? () => closeTabs([activeId]) : undefined}>
     {props.tabBarHost ? createPortal(tabBar, props.tabBarHost) : tabBar}
     {open && tab?.commandError && <div className="pm-browser-command-error" role="alert">
       <span>{t(tab.commandError)}</span>
@@ -298,11 +307,11 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
         || !!dataPanel || !!records.candidate || !!records.focus)}
       loadingChanged={loadingChanged}
       recordVisit={records.recordVisit} updatePage={records.updatePage} renderDataPage={renderDataPage}
-      select={selectTab} annotate={annotate} />
+      select={selectTab} annotate={annotate} reference={reference} />
     {sidePanel && !compact && <BrowserSidePanel key={sidePanel.id ?? 'builtin'}
       selection={sidePanel} active={open && !addressOpen && !extensionsOpen && !bookmarks.overlayOpen && !dataPanel && !popupVisible}
       t={t} close={extensionControls.closePanel} />}</div>
-  </>;
+  </BrowserCloseShortcut>;
 }
 
 export function ProviderBrowser(props: BrowserWindowProps) {

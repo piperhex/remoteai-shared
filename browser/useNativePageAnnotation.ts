@@ -9,6 +9,7 @@ const noSubscription = () => () => {};
 
 export function useNativePageAnnotation(options: {
   tab?: BrowserTab; client: BrowserClient; label: string; enabled: boolean; capture: () => void;
+  close: () => void; referenceLabel: string; reference?: () => void;
 }) {
   const target = useImageAnnotationTarget();
   const receiver = useSyncExternalStore(target?.subscribe ?? noSubscription, () => target?.current);
@@ -16,12 +17,16 @@ export function useNativePageAnnotation(options: {
   const native = isTauri() && navigator.userAgent.includes('Windows')
     && (!tab?.automationThread || (tab.automationClient ?? options.client).native);
   const kind = tab?.automationThread ? 'conversation' : 'provider';
-  const capture = useRef(options.capture);
-  useLayoutEffect(() => { capture.current = options.capture; });
+  const actions = useRef(options);
+  const canReference = !!options.reference;
+  useLayoutEffect(() => { actions.current = options; });
   useLayoutEffect(() => {
     if (!native || !tab) return;
-    return registerPageAnnotation({ id: tab.id, kind, label, enabled }, () => {
-      if (target?.current === receiver) capture.current();
+    return registerPageAnnotation({ id: tab.id, kind, label, enabled, referenceLabel: options.referenceLabel,
+      canReference }, action => {
+      if (action === 'close') { actions.current.close(); return; }
+      if (target?.current !== receiver) return;
+      if (action === 'reference') actions.current.reference?.(); else actions.current.capture();
     });
-  }, [native, tab?.id, tab?.url, kind, label, enabled, receiver, target]);
+  }, [native, tab?.id, tab?.url, kind, label, enabled, canReference, options.referenceLabel, receiver, target]);
 }

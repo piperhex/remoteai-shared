@@ -19,8 +19,9 @@ import { ownsOptionsLocation } from './extensions/optionsPage';
 import { ExtensionOptionsSurface } from './extensions/ExtensionOptionsSurface';
 
 /** Keep tab cards and navigation available when an older mobile page releases its renderer. */
-export function BrowserPages({ browser, t, manager, compact, query, blocked, select, loadingChanged, desktopTabs, annotate,
+export function BrowserPages({ browser, t, manager, compact, query, blocked, select, loadingChanged, desktopTabs, annotate, reference,
   home, bookmarks, recordVisit, updatePage, zoomAnchor, mouseEnabled, renderDataPage }: {
+  reference?: (tab: BrowserWindowProps['tabs'][number]) => (() => void) | undefined;
   mouseEnabled?: boolean; annotate?: (id: string) => void;
   zoomAnchor: HTMLSpanElement | null;
   browser: BrowserWindowProps & { embedded?: boolean; onPageNavigate?: (id: string, url: string) => void };
@@ -105,6 +106,7 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
               if (title) updatePage(entry.id, { url, title, requested: url });
             }} />}
           {mounted && !file && !options && <Surface tab={entry} ownerDocument={browser.popupDocument}
+            onReference={open && entry.id === activeId && !manager ? reference?.(entry) : undefined}
             onAnnotate={open && entry.id === activeId && !blocked && !manager && annotate
               ? () => annotate(entry.id) : undefined}
             active={open && entry.id === activeId && !blocked && !manager && !home(entry.id)}
@@ -129,7 +131,7 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
         {mouseEnabled && compact && <BrowserMousePanel home={home(entry.id)}
           active={open && !manager && !blocked && entry.id === activeId} />}
         {manager && <><BrowserTabContextMenu compact tab={entry} tabs={tabs} t={t}
-          closeTabs={browser.onCloseTabs} annotate={annotate}>
+          closeTabs={browser.onCloseTabs} reference={reference?.(entry)} annotate={annotate}>
           {(gesture, expanded) => <button {...gesture} className="browser-tab-select" aria-label={title}
             aria-pressed={entry.id === activeId} aria-haspopup="menu" aria-expanded={expanded}
             onClick={() => select(entry.id)} />}

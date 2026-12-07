@@ -26,6 +26,8 @@
 .pm-browser .pm-browser-tabs-bar { display: flex; flex: 0 1 auto; min-width: 0;
   position: relative; align-items: center; -webkit-user-select: none; user-select: none; caret-color: transparent; }
 .pm-browser-titlebar > .pm-browser-close { margin-inline-start: auto; }
+.pm-browser-menu-shortcut { display: flex; align-items: center; justify-content: space-between; gap: 2em; }
+.pm-browser-menu-shortcut kbd { font: inherit; opacity: .65; }
 .pm-browser-tab-menu { max-width: min(400px, calc(100vw - 16px)); z-index: 1700; }
 .pm-browser-tabs { display: flex; align-items: end; gap: 6px; overflow-x: auto; min-width: 0; flex: 1;
   scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -109,3 +111,11 @@
   --text: #e5e9f0; --text-secondary: #a4afc0; --input-bg: #151b25; --hover-bg: #303b4d; }
 @media (max-width: 700px) { .pm-browser { width: 96vw; height: 92vh; }
   .pm-browser-fullscreen { width: 100vw; height: 100vh; } .pm-browser-toolbar { gap: 2px; padding: 6px; } }
+
+[data-browser-reference-layout] {
+  position: fixed !important;
+  inset: 0 auto auto -200vw !important;
+  width: var(--browser-reference-width) !important;
+  height: var(--browser-reference-height) !important;
+  pointer-events: none !important;
+}

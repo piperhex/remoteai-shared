@@ -1,7 +1,7 @@
 import { displayError } from '../../localization/browserClient';
 import { modelSelectionError } from '../../conversation/modelSelection';
 import { t } from '../../localization/browserClient';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useChatDraft } from '../client/useChatDraft';
 import { useQueueEditor } from '../client/useQueueEditor';
 import { useGoalMode } from '../client/useGoalMode';
@@ -20,8 +20,11 @@ import { useComposerFileReferences } from '../../chat/ChatFileReferences';
 import { useDownloadedFileReceiver } from '../../chat/DownloadedFileContext';
 import { useComposerImageAnnotations } from '../../chat/ImageAnnotations';
 
+import { BrowserClientContext } from '../../file-preview/workspace/browserClient';
+
 export function useComposerState(props: ComposerProps) {
   const { threadId, active, ready, sending, settingsBusy, compacting, selection, send, goals, running } = props;
+  const browserClient = useContext(BrowserClientContext);
   const goalMode = useGoalMode(threadId, sending);
   const [pausing, setPausing] = useState(false);
   const [dictationBusy, setDictationBusy] = useState(false);
@@ -73,7 +76,8 @@ export function useComposerState(props: ComposerProps) {
       menu.restoreCaret(start + inserted.length);
     }, addFiles });
   const busy = sending || draft.picking || attachments.busy || queueEditor.loading || paste.reading || drop.reading;
-  useComposerImageAnnotations({ mode: props.annotationMode, scope: `${draftScope ?? ''}:${props.cwd}`,
+  useComposerImageAnnotations({ browser: quotes ? { client: browserClient, threadId,
+    add: quote => quotes.add({ ...quote, role: 'tool' }) } : undefined, mode: props.annotationMode, scope: `${draftScope ?? ''}:${props.cwd}`,
     enabled: !!(active || props.acceptBrowserAnnotation) && !disabled && !busy && !goalMode.enabled, add: draft.addAnnotatedImage,
     focus: () => menu.input.current?.focus() });
   useComposerFileReferences({ scope: `${threadId ?? ''}:${props.cwd}`,

@@ -1,6 +1,6 @@
 import type { BrowserTab } from './browserState';
 
-export type BrowserTabCloseAction = 'close' | 'closeLeft' | 'closeRight' | 'closeAll' | 'closeOthers';
+export type BrowserTabCloseAction = 'close' | 'closeRight' | 'closeOthers';
 
 export function reorderBrowserTabs(tabs: BrowserTab[], id: string, targetId: string, after: boolean): BrowserTab[] {
   const source = tabs.find(tab => tab.id === id);
@@ -16,9 +16,7 @@ export function browserTabsToClose(tabs: BrowserTab[], id: string, action: Brows
   return tabs.filter((tab, position) => {
     switch (action) {
       case 'close': return tab.id === id;
-      case 'closeLeft': return position < index;
       case 'closeRight': return position > index;
-      case 'closeAll': return true;
       case 'closeOthers': return tab.id !== id;
     }
   }).map(tab => tab.id);

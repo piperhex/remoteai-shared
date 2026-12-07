@@ -5,10 +5,8 @@ import { ImageEditor } from '../chat/ImageEditor';
 import { usePreviewImageAnnotation } from '../chat/usePreviewImageAnnotation';
 import { BrowserClientContext } from '../file-preview/workspace/browserClient';
 import type { BrowserTab } from '../provider-market/browserState';
-import { marketText } from '../provider-market/i18n';
 import { displayText } from '../localization/uiText';
 import { captureBrowserPage } from './captureBrowserPage';
-import { useNativePageAnnotation } from './useNativePageAnnotation';
 
 export function useBrowserAnnotation(tab: BrowserTab | undefined, language: Language, referenced?: () => void) {
   const pages = useRef<HTMLDivElement>(null);
@@ -20,8 +18,6 @@ export function useBrowserAnnotation(tab: BrowserTab | undefined, language: Lang
   }, tab && JSON.stringify([tab.id, tab.url]));
   const translate = useCallback((key: string) => displayText(key, {}, language), [language]);
   const enabled = !!tab && annotation.available && !annotation.busy && !annotation.editing;
-  useNativePageAnnotation({ tab, client, label: marketText(language)('market.browserAnnotateAndReference'),
-    enabled, capture: annotation.open });
   useEffect(() => {
     if (annotation.failed) void message.error({ content: translate('client.remoteHostMessages.unableToCaptureTheScreenRightNow'),
       style: { maxWidth: 400, marginInline: 'auto' } });

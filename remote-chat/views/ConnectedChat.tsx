@@ -258,7 +258,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       : state.selected?.id ?? null} active={active && !workspacePage} enabled={showDesktopDiffs}>
     <ChatFileReferencesProvider>
     <ChatQuotesProvider scope={state.draftScope ?? state.selected?.id ?? null} sending={state.sending}
-    enabled={conversationActive && !state.selectedArchived}>
+    enabled={(conversationActive || !!acceptBrowserAnnotation && !external) && !state.selectedArchived}>
     <ChatTerminalLayout>
     <header className={`chat-header${showDesktopDiffs ? ' workspace-toolbar' : ''}`} data-running-conversations-host
       data-tauri-drag-region={draggableHeader || undefined}>
