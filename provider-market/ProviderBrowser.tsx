@@ -13,6 +13,8 @@ import { useNativePageAnnotation } from '../browser/useNativePageAnnotation';
 import { useBrowserAnnotation } from '../browser/useBrowserAnnotation';
 import { useSearchEngine } from '../browser/useSearchEngine';
 import { SearchEngineManager } from '../browser/SearchEngineManager';
+import { BrowserAgentSetting } from '../browser/BrowserAgentSetting';
+import { localBrowserClient } from '../file-preview/workspace/browserClient';
 import { BrowserSearchSetting } from '../browser/BrowserSearchSetting';
 import type { BrowserAction, BrowserDataPage, BrowserDataPageKind, BrowserPageTitle, BrowserTab } from './browserState';
 import { BrowserCloseShortcut } from '../browser/BrowserCloseShortcut';
@@ -225,6 +227,9 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
         {uiText('client.downloads.downloads', {}, props.language)}</BrowserSettingsAction>}
       <BrowserSettingsAction icon={KeyRound} onClick={() => { dismiss(); openDataPage('passwords'); }}>
         {t('market.browserPasswords')}</BrowserSettingsAction>
+      {(isTauri() || tab?.automationThread) && <BrowserAgentSetting t={t}
+        client={tab?.automationThread ? tab.automationClient ?? client : localBrowserClient}
+        reload={() => { if (tab?.url && !tab.dataPage) props.onAction(tab.id, 'reload'); }} />}
       <BrowserSearchSetting t={t} search={search} manage={() => {
         dismiss(); props.onOpenDataPage('searchEngines', activeId);
       }} />
