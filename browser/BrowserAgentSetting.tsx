@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Dropdown, theme } from 'antd';
 import { ChevronDown, MonitorSmartphone } from 'lucide-react';
 import type { MarketText } from '../provider-market/i18n';
@@ -11,32 +11,39 @@ export function BrowserAgentSetting({ client, reload, t }: { client: BrowserClie
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
   const requestId = useRef(0);
+  const lifetime = useRef(0);
   const changing = useRef(false);
-  const request = async (selected?: string) => {
+  const request = useCallback(async (options: { selected?: string; cached?: true } = {}) => {
     const id = ++requestId.current;
     setFailed(false);
     try {
-      const reply = await client.request({ threadId: 'browser-settings', command: { action: 'userAgents', selected } });
+      const reply = await client.request({ threadId: 'browser-settings', command: { action: 'userAgents', ...options } });
       if (!reply.userAgents) throw new Error('Missing User-Agent profiles');
       if (id === requestId.current) setCatalog(reply.userAgents);
       return !!reply.userAgents;
     } catch { if (id === requestId.current) setFailed(true); return false; }
-  };
-  useEffect(() => {
-    changing.current = false; setCatalog(undefined); setSaving(false); setOpen(false);
-    void request();
-    return () => { requestId.current++; };
   }, [client]);
-  const options = [{ key: 'chrome', label: 'Chrome' }, { key: 'system', label: t('market.browserAgentSystem') },
+  useEffect(() => {
+    const generation = ++lifetime.current;
+    changing.current = false; setCatalog(undefined); setSaving(false); setOpen(false);
+    const subscription = client.subscribe(event => {
+      if (generation === lifetime.current && event.type === 'profileChanged') void request({ cached: true });
+    }).catch(() => undefined);
+    void subscription.then(() => { if (generation === lifetime.current) void request(); });
+    return () => {
+      lifetime.current++; requestId.current++;
+      void subscription.then(unsubscribe => unsubscribe?.());
+    };
+  }, [client, request]);
+  const options = [{ key: 'system', label: t('market.browserAgentSystem') }, { key: 'chrome', label: 'Chrome' },
     ...(catalog?.profiles.map(p => ({ key: p.id, label: p.name })) ?? [])];
   const choose = async (id: string) => {
     setOpen(false);
     if (changing.current || id === catalog?.selected) return;
     changing.current = true; setSaving(true);
-    const operation = request(id);
-    const generation = requestId.current;
-    const saved = await operation;
-    if (requestId.current !== generation) return;
+    const generation = lifetime.current;
+    const saved = await request({ selected: id });
+    if (lifetime.current !== generation) return;
     changing.current = false; setSaving(false);
     if (saved) reload();
   };
