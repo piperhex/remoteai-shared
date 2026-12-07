@@ -13,6 +13,7 @@ import { COMPOSER_ACTION_LABELS } from '../composerAction';
 import { composerLabel } from '../composer';
 import { requestSpeedSuffix } from '../requestSpeed';
 import { useDesktopLayout } from '../../layout/useDesktopLayout';
+import { isDesktopApp } from '../../platform/localBackend';
 import { ComposerAccess, ComposerDesktopStatus } from './ComposerDesktopControls';
 import { ComposerModelPicker } from './ComposerModelPicker';
 import { ChooseGuiAccount } from '../../conversation/GuiAccountPrompt';
@@ -106,7 +107,8 @@ export function ChatComposer(props: ComposerProps) {
   const label = composerLabel(models, selection, displayText);
   const closeMenus = () => { menu.close(); setAdding(false); };
   const showSettings = () => { closeMenus(); setSettings(true); };
-  const placeholder = desktop ? t("client.fileReferences.describeATaskFilesConversationsCommandsAndSkills")
+  const placeholder = desktop || isDesktopApp
+    ? t("client.fileReferences.describeATaskFilesConversationsCommandsAndSkills")
     : t("client.fileReferences.filesConversations");
   return <div className="chat-composer-dock" ref={dock} onKeyDown={event => {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) return;
