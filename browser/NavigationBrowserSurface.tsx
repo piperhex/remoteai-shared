@@ -7,7 +7,7 @@ export const NavigationBrowserHomeContext = createContext('');
 
 export function NavigationBrowserSurface(props: BrowserSurfaceProps) {
   const homeUrl = useContext(NavigationBrowserHomeContext);
-  if (!homeUrl || props.tab.url) return <ResourceBrowserSurface {...props} />;
+  if (!homeUrl || props.tab.url || props.tab.incognito) return <ResourceBrowserSurface {...props} />;
   return <CustomBrowserHome {...props} url={homeUrl} />;
 }
 

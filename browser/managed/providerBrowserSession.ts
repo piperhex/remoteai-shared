@@ -3,6 +3,7 @@ import { nativeSurfaceSession } from './nativeSurfaceSession';
 
 interface Request {
   windowId?: string;
+  incognito?: boolean;
   url: string; headers: Record<string, string>; headerOrigin: string; visible: boolean; navigate: boolean;
   bounds: { x: number; y: number; width: number; height: number };
   preservePreview?: boolean;

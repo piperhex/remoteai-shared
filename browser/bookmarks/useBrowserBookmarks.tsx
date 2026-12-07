@@ -1,3 +1,4 @@
+import { IncognitoIcon } from '../IncognitoIcon';
 import { uiText } from '../../localization/uiText';
 import { randomUUID } from '../../crypto/randomUUID';
 import { useState, type ReactNode } from 'react';
@@ -22,6 +23,7 @@ import './bookmarks.css';
 
 export function useBrowserBookmarks(options: {
   owner?: Document;
+  newIncognitoTab?: () => void;
   tab?: BrowserTab; t: MarketText; navigate: (url: string) => void; newTab: (url: string) => void;
   reference?: () => void;
   annotation?: { enabled: boolean; open: () => void };
@@ -85,6 +87,9 @@ export function useBrowserBookmarks(options: {
         {options.annotation && <BrowserSettingsAction icon={PencilLine} disabled={!options.annotation.enabled}
           onClick={() => { setSettings(false); options.annotation?.open(); }}>
           {t('market.browserAnnotateAndReference')}</BrowserSettingsAction>}
+        {options.newIncognitoTab && <BrowserSettingsAction icon={IncognitoIcon} onClick={() => {
+          setSettings(false); options.newIncognitoTab?.();
+        }}>{t('market.browserNewIncognitoTab')}</BrowserSettingsAction>}
         <BrowserSettingsAction disabled={!current.available || current.saved} pressed={current.saved}
           icon={current.saved ? Check : Star} onClick={current.add}>
           {t('market.bookmarkAdd')}</BrowserSettingsAction>

@@ -39,7 +39,7 @@ export function BrowserToolbar({ tab, loading, fullscreen, toggleFullscreen, sub
       disabled={!tab?.url} onClick={() => action(loading ? 'stop' : 'reload')}>
       {loading ? <X size={17} /> : <RotateCw size={17} />}</button>
     <form onSubmit={event => { event.preventDefault(); submit(address); }}>
-      <BrowserWebsiteIcon url={tab?.url} size={15} />
+      <BrowserWebsiteIcon url={tab?.incognito ? undefined : tab?.url} size={15} />
       <BrowserAddressField address={address} context={tab?.id ?? ''} active={active}
         invalid={invalid} change={value => { editingTab.current = tab?.id; setAddress(value); setInvalid(false); }}
         blur={() => { editingTab.current = undefined; }}

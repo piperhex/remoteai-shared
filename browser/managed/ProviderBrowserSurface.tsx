@@ -74,7 +74,7 @@ function PlatformBrowserSurface(props: BrowserSurfaceProps) {
         const bounds = element.getBoundingClientRect();
         const visible = current.active && !modalVisible && !doc.hidden && bounds.width > 0 && bounds.height > 0;
         if (!current.tab.url) return;
-        session.update({ url: current.tab.url, headers: current.tab.headers, windowId: doc.documentElement.dataset.browserWindow,
+        session.update({ incognito: current.tab.incognito, url: current.tab.url, headers: current.tab.headers, windowId: doc.documentElement.dataset.browserWindow,
           headerOrigin: current.tab.headerOrigin, visible, preservePreview: current.obscured || modalVisible,
           navigate: nativeNavigation.current !== current.tab.url,
           bounds: nativeSurfaceBounds(bounds, current.pageFullscreen && visible, view) });
@@ -90,7 +90,7 @@ function PlatformBrowserSurface(props: BrowserSurfaceProps) {
         if (payload.popup && payload.url) { state.current.onPopup(payload.url); return; }
         if (typeof payload.loading === 'boolean') state.current.onLoadingChange?.(payload.loading);
         if (payload.url) {
-          rememberWebsiteIcons(payload.url, payload.icons);
+          if (!state.current.tab.incognito) rememberWebsiteIcons(payload.url, payload.icons);
           nativeNavigation.current = payload.url;
           state.current.onNavigate(payload.url);
         }

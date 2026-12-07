@@ -96,18 +96,20 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
       if (requests.current.get(id) === request) requests.current.delete(id);
     }
   }, [environment, pageNavigate, managedCommand]);
-  const add = useCallback((url = '', resolved = false, resolve?: (url: string) => Promise<string>) => {
-    const tab = { ...createBrowserTab(), title: pageTitle(url) };
+  const add = useCallback((url = '', options: { resolved?: boolean; resolve?: (url: string) => Promise<string>;
+    incognito?: boolean } = {}) => {
+    const tab = { ...createBrowserTab(), title: pageTitle(url), incognito: options.incognito };
     setState(current => ({ ...current, tabs: [...current.tabs, tab], activeId: tab.id }));
-    if (url) void navigate(tab.id, url, { resolved, resolve });
+    if (url) void navigate(tab.id, url, options);
     return tab.id;
   }, [navigate]);
+  const onNewTab = useCallback((incognito = false) => add('', { incognito }), [add]);
   const open = useCallback((url: string, resolved = false, resolve?: (url: string) => Promise<string>) => {
     if (!pageUrl(url)) return;
     const source = `${resolved}:${url}`;
     const existing = reuseTabs ? sources.current.get(source) : undefined;
     if (existing) { setState(current => ({ ...current, activeId: existing })); return; }
-    sources.current.set(source, add(url, resolved, resolve));
+    sources.current.set(source, add(url, { resolved, resolve }));
   }, [add, reuseTabs]);
   const selectResource = useCallback((key: string) => {
     const entry = [...resources].find(([, resource]) => resource.key === key);
@@ -206,12 +208,15 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
   return { ...state, open, reset, adopt, remove, resources, openResource, selectResource, onTabTitle, showTab, onOpenFile: openFile,
     onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) =>
       setState(current => ({ ...current, ...openExtensionOptionsTab(current.tabs, page, url) })),
-    onCloseTab: close, onCloseTabs: closeTabs, onNewTab: add,
+    onCloseTab: close, onCloseTabs: closeTabs, onNewTab,
     onReorderTab: (id: string, targetId: string, after: boolean) =>
       setState(current => ({ ...current, tabs: reorderBrowserTabs(current.tabs, id, targetId, after) })),
     onOpenDataPage: (kind: BrowserDataPageKind, opener: string, owner?: typeof client) =>
       setState(current => ({ ...current, ...openBrowserDataTab(current.tabs, kind, opener, owner) })),
     onSelect: (activeId: string) => setState(current => ({ ...current, activeId })),
     onNavigate: (id: string, url: string) => { void navigate(id, url); }, onPageNavigate: pageNavigate,
-    onPopup: (_id: string, url: string) => pageUrl(url) ? add(url, true) : undefined, onAction: action };
+    onPopup: (id: string, url: string) => {
+      const opener = currentTabs.current.find(tab => tab.id === id);
+      return opener && pageUrl(url) ? add(url, { resolved: true, incognito: opener.incognito }) : undefined;
+    }, onAction: action };
 }

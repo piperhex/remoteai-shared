@@ -46,14 +46,15 @@ export function useBrowserRecords(options: {
     });
   }, []);
   const recordVisit = useCallback((id: string, page: { url: string; title: string }) => {
-    if (!browserUrl(page.url)) return;
+    const tab = tabs.current.find(entry => entry.id === id);
+    if (!tab || tab.incognito || !browserUrl(page.url)) return;
     const previous = recorded.current.get(id);
     recorded.current.set(id, page.url);
     if (previous === page.url) return;
     try { store.visit({ id: newDataId(random), kind: 'visit', url: page.url, title: page.title.slice(0, 512), at: Date.now() }); }
     catch { /* The store exposes persistence failures in the browser data UI. */ }
   }, [store, random]);
-  const active = options.tabs.find(tab => tab.id === options.activeId && !tab.dataPage);
+  const active = options.tabs.find(tab => tab.id === options.activeId && !tab.dataPage && !tab.incognito);
   const fill = useMemo(() => passwordFill(active), [active?.id, active?.url, active?.automationThread]);
   const suggestions = usePasswordSuggestions(active, options.active, fill);
   useEffect(() => {
@@ -94,7 +95,7 @@ export function useBrowserRecords(options: {
 }
 
 export function passwordFill(tab: BrowserTab | undefined): PasswordFill | undefined {
-  if (!isTauri() || !tab || tab.automationThread || !loginOrigin(tab.url)) return undefined;
+  if (!isTauri() || !tab || tab.incognito || tab.automationThread || !loginOrigin(tab.url)) return undefined;
   return async (login, focus) => {
     const { origin, username, password } = login;
     const focusId = focus?.id;

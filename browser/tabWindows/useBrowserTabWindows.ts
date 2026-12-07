@@ -132,7 +132,7 @@ export function useBrowserTabWindows(browser: Browser, root: () => HTMLElement |
     };
     return { ...browser, tabs, activeId, onSelect: select, onCloseTab: (tab: string) => close([tab]),
       onCloseTabs: close, onDropTabOutside: transfer, onFloatTab: startFloat, findTabDrop: destination,
-      onNewTab: () => claim(browser.onNewTab()),
+      onNewTab: (incognito = false) => claim(browser.onNewTab(incognito)),
       onOpenDataPage: (kind: BrowserDataPageKind, opener: string, client?: BrowserClient) =>
         show(openBrowserDataTab(tabs, kind, opener, client)),
       onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) => show(openExtensionOptionsTab(tabs, page, url)),
