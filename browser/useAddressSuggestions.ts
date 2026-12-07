@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useBrowserData } from './data/context';
 import { addressSuggestions } from './addressSuggestions';
 
@@ -13,7 +13,8 @@ export function useAddressSuggestions(options: {
   const open = options.active && editing && !composing && suggestions.length > 0;
   const index = open && originalInput !== undefined
     ? suggestions.findIndex(entry => entry.url === options.address) : -1;
-  const close = () => { setEditing(false); setOriginalInput(undefined); setComposing(false); };
+  const close = useCallback(() => { setEditing(false); setOriginalInput(undefined); setComposing(false); }, []);
+  const select = (url: string) => { close(); options.choose(url); };
   const edit = () => { setEditing(true); setOriginalInput(undefined); };
   useEffect(() => { setEditing(false); setOriginalInput(undefined); }, [options.context, options.active]);
 
@@ -34,10 +35,10 @@ export function useAddressSuggestions(options: {
       options.change(suggestions[(next + suggestions.length) % suggestions.length].url);
     }
     if (event.key === 'Enter' && index >= 0) {
-      event.preventDefault(); options.choose(suggestions[index].url); close();
+      event.preventDefault(); select(suggestions[index].url);
     }
   };
-  return { suggestions, open, index, edit, close, onKeyDown,
+  return { suggestions, open, index, edit, close, select, onKeyDown,
     onCompositionStart: () => { setComposing(true); setOriginalInput(undefined); },
     onCompositionEnd: () => setComposing(false) };
 }
