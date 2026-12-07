@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type PointerEvent } from 'react';
 import type { MessageKey } from '@remoteai/i18n';
 import { Dropdown, Modal } from 'antd';
 import { ChevronRight, LayoutGrid, List } from 'lucide-react';
@@ -41,6 +41,10 @@ export function ProjectExplorer(props: ExplorerProps) {
   return <Modal open centered width="85vw" className="project-explorer-modal" footer={null}
     title={props.title ?? t('client.chat.chooseProject')} maskClosable={!actions.busy}
     keyboard={!actions.busy && !actions.prompt && !menu}
+    wrapProps={{ onPointerDownCapture: (event: PointerEvent<HTMLDivElement>) => {
+      // React also delivers presses from the portaled menus to this handler.
+      if (menu && event.currentTarget.contains(event.target as Node)) setMenu(undefined);
+    } }}
     closable={actions.busy ? false : { 'aria-label': t('client.projectBrowser.close') }}
     onCancel={() => { if (!actions.busy) props.close(); }}>
     <div className="pe-shell" onKeyDown={event => {
@@ -95,6 +99,7 @@ export function ProjectExplorer(props: ExplorerProps) {
       {menu && <Dropdown open trigger={[]} overlayClassName="pe-menu" placement="bottomLeft"
         onOpenChange={open => { if (!open) setMenu(undefined); }}
         menu={{ items: menus.context, expandIcon: <ChevronRight size={14} aria-hidden="true" />,
+          triggerSubMenuAction: window.matchMedia('(hover: none)').matches ? 'click' : 'hover',
           onClick: () => setMenu(undefined) }}>
         <span className="pe-context-anchor" style={{ left: menu.x, top: menu.y }} />
       </Dropdown>}
