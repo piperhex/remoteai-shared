@@ -16,6 +16,7 @@ import { managedDownloadHandler, subscribeManagedDownloads } from './managedTask
 import { browserDownloadConnected, controlBrowserDownload } from './browserTasks';
 import { downloadBackend } from './backend';
 import { reconcileDownloads } from './synchronization';
+import { browserRetrySettings } from './browserRetrySettings';
 
 const MAX_ACTIVE_DOWNLOADS = 2;
 const MAX_DOWNLOAD_RECORDS = 500;
@@ -68,6 +69,7 @@ export class WebDownloadManager {
   }
   error = () => this.failure;
   retryAttempt = (id: string) => this.retryTimers.has(id) ? this.retries.attempt(id) : 0;
+  retryLimit = (id: string) => this.retries.limit(id);
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private emit = () => { this.listeners.forEach(listener => listener()); };
   private update = (task: DownloadTask) => {
@@ -362,7 +364,7 @@ export class WebDownloadManager {
     });
   }
   private deferRetry(task: DownloadTask) {
-    const delay = this.retries.next(task.id);
+    const delay = this.retries.next(task.id, browserRetrySettings.read());
     if (delay === undefined) return false;
     this.retryTimers.set(task.id, setTimeout(() => { this.retryTimers.delete(task.id); this.schedule(); }, delay));
     return true;
