@@ -306,6 +306,7 @@ export class WebDownloadManager {
     signal: AbortSignal) {
     const backend = downloadBackend();
     let claimed = false;
+    let retrying = false;
     const speed = monitorDownloadSpeed(value => { task = value; this.update(value); });
     try {
       if (backend?.claim) {
@@ -334,10 +335,11 @@ export class WebDownloadManager {
         completedAt: Date.now() });
     } catch (error) {
       speed.stop();
-      await this.recordFailure(task, error, signal);
+      retrying = await this.recordFailure(task, error, signal);
     } finally {
       speed.stop();
-      if (!this.retryTimers.has(task.id)) {
+      // A short retry timer can expire while the failure checkpoint is still being written.
+      if (!retrying || signal.aborted) {
         this.localTasks.delete(task.id);
         if (claimed) await backend?.release?.(task.id).catch(() => this.storageFailed());
         this.claimedTasks.delete(task.id);
@@ -359,9 +361,11 @@ export class WebDownloadManager {
       : 'client.conversationSync.failed';
     if (task.website && !paused && !retrying) task.message = 'client.downloads.browser.failed';
     this.update(task);
-    await storeDownload(task).catch(() => {
+    try { await storeDownload(task); return !!retrying; }
+    catch {
       this.clearRetry(task.id); this.update({ ...task, status: 'failed' }); this.storageFailed();
-    });
+      return false;
+    }
   }
   private deferRetry(task: DownloadTask) {
     const delay = this.retries.next(task.id, browserRetrySettings.read());
