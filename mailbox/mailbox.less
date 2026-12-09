@@ -20,7 +20,10 @@
   }
   .mail-icon { background: transparent; width: 2.6em; padding: .4em; }
   .mail-icon:hover, .mail-row:hover { background: color-mix(in srgb, var(--mail-accent) 8%, transparent); }
-  .mail-primary { color: white; background: var(--mail-accent); padding: .55em 1.1em; font-weight: 600; }
+  .mail-primary {
+    color: var(--mail-bg); background: color-mix(in srgb, var(--mail-ink) 72%, var(--mail-accent));
+    padding: .55em 1.1em; font-weight: 600;
+  }
   .mail-more, .mail-link { background: transparent; color: var(--mail-accent); }
   .mail-heading, .mail-bar {
     display: flex; align-items: center; flex: none; gap: .6em; padding: .6em 1em; border-bottom: 1px solid var(--mail-line);
