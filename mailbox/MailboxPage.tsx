@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CheckCircle2, CircleAlert, Plus } from 'lucide-react';
 import { displayText as t } from '../localization/messages';
 import { useDesktopLayout } from '../layout/useDesktopLayout';
@@ -19,13 +19,15 @@ const panelTitles = {
 } as const;
 type Panel = keyof typeof panelTitles;
 interface Props {
+  notificationAction?: ReactNode;
   client: MailboxClient; openUrl: (url: string) => Promise<void>; onBack: () => void; cache?: MailboxCacheStorage;
   downloadAttachment?: MailAttachmentDownload;
   openMessageUrl?: (url: string) => Promise<void>;
   openConnectionUrl?: (url: string) => Promise<void>;
 }
 
-export function MailboxPage({ client, openUrl, openConnectionUrl, openMessageUrl, onBack, cache, downloadAttachment }: Props) {
+export function MailboxPage({ client, openUrl, openConnectionUrl, openMessageUrl, onBack, cache,
+  downloadAttachment, notificationAction }: Props) {
   const mail = useMailbox(client, openConnectionUrl ?? openUrl, cache);
   const desktop = useDesktopLayout();
   const [panel, setPanel] = useState<Panel>('list');
@@ -58,7 +60,8 @@ export function MailboxPage({ client, openUrl, openConnectionUrl, openMessageUrl
     : panel === 'list' && <AccountSwitch account={account} compact disabled={mail.busy} onClick={manage} />);
   return <section className="mailbox-page" aria-label={t('client.mail.title')}>
     {!(desktop && panel === 'compose') && <MailHeading title={t(panelTitles[panel])} back={back} busy={mail.busy && !(mail.showingCached && inbox)}
-      nested={panel !== 'list'} actions={actions} />}
+      nested={panel !== 'list'} actions={panel === 'list' && hasInbox && notificationAction
+        ? <>{notificationAction}{actions}</> : actions} />}
     {mail.busy && !hasReader &&
       <progress className="mail-progress" aria-label={t('client.projectBrowser.loading')} />}
     {mail.error && !(hasReader && cachedListError) && <div className="mail-feedback" role="alert"><CircleAlert size={16} />
