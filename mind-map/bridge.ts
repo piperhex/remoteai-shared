@@ -1,5 +1,5 @@
 import { fromByteArray } from 'base64-js';
-import { cleanTree, mapFiles, type MapFile } from './model';
+import { cleanTree, topics, type MapFile } from './model';
 import type { MapController } from './controller';
 
 interface Actions {
@@ -21,7 +21,9 @@ export async function handleEditor(controller: MapController, message: unknown, 
         if ('id' in message && typeof message.id === 'string') await actions.attach(message.id);
         break;
       case 'preview': case 'open': {
-        const file = 'hash' in message && typeof message.hash === 'string' && mapFiles(controller.tree).get(message.hash);
+        if (!('id' in message) || !('hash' in message) || !('name' in message)) break;
+        const node = topics(controller.tree).find(topic => topic.id === message.id);
+        const file = node?.files?.find(item => item.hash === message.hash && item.name === message.name);
         if (!file) break;
         if (message.type === 'open') await actions.open(file);
         else if (/^image\/(jpeg|png|gif|webp)$/.test(file.mime) && file.size <= 2 * 1024 * 1024) {
