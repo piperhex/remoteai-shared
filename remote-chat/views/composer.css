@@ -36,7 +36,7 @@
 .chat-composer-submit { background: #14806f; color: white; }
 .chat-composer-submit:disabled { opacity: .4; cursor: default; }
 .chat-composer .chat-model { display: flex; align-items: center; justify-content: flex-end; gap: 5px;
-  min-width: 0; max-width: 220px; height: 40px; padding: 0 6px; color: var(--app-ink, #25332b);
+  min-width: 0; height: 40px; padding: 0 6px; color: var(--app-ink, #25332b);
   border: 0; background: transparent; font: inherit; font-size: 12px; }
 .chat-model span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
 .chat-model .chat-model-symbol { min-width: 1em; font-size: 20px; line-height: 1.2; text-align: center; }
