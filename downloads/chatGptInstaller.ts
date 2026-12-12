@@ -2,6 +2,11 @@ const CDN = 'https://persistent.oaistatic.com/codex-app-prod/';
 const RELEASE_MANIFEST = CDN + 'windows-release.json';
 const INVALID_RELEASE = 'client.downloads.browser.failed';
 export type InstallerArch = 'x64' | 'arm64';
+export interface InstallerRelease {
+  readonly arch: InstallerArch;
+  readonly version: string;
+  readonly url: string;
+}
 
 export function msixVersionParts(value: unknown) {
   if (typeof value !== 'string' || !/^\d{1,5}(\.\d{1,5}){3}$/.test(value)) return null;
@@ -16,24 +21,29 @@ export function isInstallerUrl(url: string) {
   return !!match && (!match[1] || !!msixVersionParts(match[1]));
 }
 
-export function selectInstallerUrl(manifest: unknown, arch: InstallerArch, expectedVersion?: string): string {
-  if (!manifest || typeof manifest !== 'object' || !('schemaVersion' in manifest) || manifest.schemaVersion !== 1
-    || !('packageVersion' in manifest) || !msixVersionParts(manifest.packageVersion)
-    || (expectedVersion !== undefined && manifest.packageVersion !== expectedVersion)
-    || !('packages' in manifest) || !Array.isArray(manifest.packages)) throw new Error(INVALID_RELEASE);
-  const [entry, ...duplicates] = manifest.packages.filter(item => item?.architecture === arch);
-  if (duplicates.length || entry?.downloadUrl !== `${CDN}releases/${manifest.packageVersion}/ChatGPT-${arch}.msix`) {
-    throw new Error(INVALID_RELEASE);
-  }
-  return entry.downloadUrl;
+export function isValidInstaller({ arch, version, url }: InstallerRelease) {
+  return (arch === 'x64' || arch === 'arm64') && !!msixVersionParts(version)
+    && url === `${CDN}releases/${version}/ChatGPT-${arch}.msix`;
 }
 
-export async function latestInstallerUrl(arch: InstallerArch, expectedVersion?: string) {
-  const response = await fetch(RELEASE_MANIFEST, { credentials: 'omit', redirect: 'error',
-    referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15_000) });
-  if (!response.ok) throw new Error(INVALID_RELEASE);
-  return selectInstallerUrl(await response.json(), arch, expectedVersion);
+export function selectInstaller(manifest: unknown, arch: InstallerArch): InstallerRelease | null {
+  if (!manifest || typeof manifest !== 'object' || !('schemaVersion' in manifest) || manifest.schemaVersion !== 1
+    || ('packageIdentity' in manifest && manifest.packageIdentity !== 'OpenAI.Codex')
+    || !('packageVersion' in manifest) || typeof manifest.packageVersion !== 'string'
+    || !('packages' in manifest) || !Array.isArray(manifest.packages)) return null;
+  const [entry, ...duplicates] = manifest.packages.filter(item => item?.architecture === arch);
+  if (!entry || duplicates.length || typeof entry.downloadUrl !== 'string') return null;
+  const release = { arch, version: manifest.packageVersion, url: entry.downloadUrl };
+  return isValidInstaller(release) ? release : null;
 }
+
+export async function latestInstaller(arch: InstallerArch, signal = AbortSignal.timeout(15_000)) {
+  const response = await fetch(RELEASE_MANIFEST, { credentials: 'omit', redirect: 'error',
+    referrerPolicy: 'no-referrer', signal });
+  if (!response.ok) throw new Error(INVALID_RELEASE);
+  return selectInstaller(await response.json(), arch);
+}
+
 type WindowsInstaller = InstallerArch | 'choose' | null;
 interface BrowserPlatform {
   platform: string;

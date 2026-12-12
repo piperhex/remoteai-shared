@@ -3,7 +3,9 @@ import { downloadManager } from '../../downloads/manager';
 import { registerManagedDownloads } from '../../downloads/managedTasks';
 import { resetDownload, storeChunk } from '../../downloads/storage';
 import type { DownloadTask } from '../../downloads/types';
-import { latestInstallerUrl, isInstallerUrl, type InstallerArch } from '../../downloads/chatGptInstaller';
+import {
+  isInstallerUrl, isValidInstaller, latestInstaller, type InstallerArch, type InstallerRelease,
+} from '../../downloads/chatGptInstaller';
 import { requestInstallerPrompt } from '../../downloads/installerPrompts';
 import { openInstallerTransfer } from './installerTransfer';
 import { checkWebsiteConnection, receiveWebsiteData, WebsiteConnectionError } from './websiteConnection';
@@ -23,8 +25,11 @@ export async function enqueueWebsiteDownload(owner: string, url: URL, filename: 
 }
 
 const installerFlights = new Map<string, Promise<string>>();
-export async function enqueueChatGptInstaller(owner: string, arch: InstallerArch, version?: string) {
-  const url = await latestInstallerUrl(arch, version);
+export async function enqueueChatGptInstaller(owner: string, target: InstallerArch | InstallerRelease) {
+  // A confirmation pins the displayed release even if the CDN publishes a new manifest in the meantime.
+  const installer = typeof target === 'string' ? await latestInstaller(target) : target;
+  if (!installer || !isValidInstaller(installer)) throw new Error(FAILURE);
+  const { url } = installer;
   const key = JSON.stringify([owner, url]);
   const flight = installerFlights.get(key);
   if (flight) return flight;
