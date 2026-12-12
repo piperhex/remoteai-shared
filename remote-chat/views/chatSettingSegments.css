@@ -11,12 +11,18 @@
 .chat-setting-segments-track button {
   position: relative; flex: 1; min-width: 0; min-height: 44px; padding: 8px 4px; border: 0;
   border-radius: 9px; background: transparent; color: var(--chat-muted); cursor: pointer;
-  font: inherit; font-size: 13px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere;
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; text-wrap: balance;
 }
 .chat-setting-segments-track button.is-selected { color: #fff; }
 .chat-setting-segments-track button:focus-visible { outline: 2px solid var(--chat-green); outline-offset: 3px; }
-.chat-setting-segments-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.chat-setting-segments-label { width: 34px; flex-shrink: 0; font-size: 15px; font-weight: 600; }
+.chat-setting-segments-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+.chat-setting-segments-label { min-width: 34px; flex-shrink: 0; font-size: 15px; font-weight: 600; }
+/* At larger font scales let the track move below the label, as on native phones. */
+@media (min-width: 361px) {
+  .chat-setting-segments-row:not(.is-stacked) .chat-setting-segments-rail {
+    flex-basis: min(100%, calc(256px * var(--app-font-scale, 1)));
+  }
+}
 .chat-setting-segments-row.is-stacked { flex-direction: column; align-items: stretch; gap: 6px; }
 .chat-setting-segments-row.is-stacked .chat-setting-segments-label { width: auto; }
 .chat-setting-segments-row .chat-setting-segments-rail {

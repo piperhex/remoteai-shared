@@ -1,14 +1,13 @@
-import { displayText } from '../localization/uiText';
-import { uiText } from "../localization/uiText";
+import { displayText, uiText } from "../localization/uiText";
 import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import { Button, Input, Popover, Tooltip } from "antd";
-import { Check, ChevronLeft, ChevronRight, RefreshCw, RotateCcw, Search, Zap } from "lucide-react";
+import { Check, ChevronLeft, RefreshCw, Search, Zap } from "lucide-react";
 import type { Model } from "../conversation/types";
 import { modelSelectionError, resolveModelSelection, type ModelSelection } from "../conversation/modelSelection";
+import { EffortLabel, ReasoningSlider } from "./ReasoningSlider";
 import styles from "./ModelPicker.module.less";
 import { EFFORT_LABELS, type RequestSpeed } from '../remote-chat/composer';
 import { requestSpeedSuffix, speedBoltCount } from '../remote-chat/requestSpeed';
-const EFFORT_ORDER = Object.keys(EFFORT_LABELS);
 const MODEL_SEARCH_THRESHOLD = 8;
 export interface ModelPickerProps extends ModelSelection {
   models: Model[];
@@ -87,10 +86,6 @@ export function ModelPicker(props: ModelPickerProps) {
   const effortLabel = displayText(EFFORT_LABELS[effort] || effort);
   const speedBolts = speedBoltCount(props.speed ?? 'normal');
   const recommended = resolveModelSelection(models, { model, effort: "" });
-  const levels = [...(selected?.supportedReasoningEfforts ?? [])].sort((left, right) =>
-    EFFORT_ORDER.indexOf(left.reasoningEffort) - EFFORT_ORDER.indexOf(right.reasoningEffort));
-  const index = Math.max(0, levels.findIndex((level) =>
-    level.reasoningEffort === (effort || selected?.defaultReasoningEffort)));
   // A source refresh briefly blocks selections until the new catalog is ready.
   useEffect(() => { if (props.disabled && props.error) setOpen(false); }, [props.disabled, props.error]);
   const changeOpen = (next: boolean) => {
@@ -106,30 +101,10 @@ export function ModelPicker(props: ModelPickerProps) {
   }}>
     {choosingModel ? <ModelList models={models} model={model} onSelect={selectModel}
       refreshing={refreshing} onRefresh={props.onRetry ? refresh : undefined}
-      onBack={() => setChoosingModel(false)} /> : <div className={styles.reasoning}>
-      <div className={styles.summary}>
-        {props.renderSpeed && <span className={styles.speed}>{props.renderSpeed(open && !disabled)}</span>}
-        <button className={styles.modelHeading} onClick={() => setChoosingModel(true)} aria-label={uiText("client.shared.chooseModel")}>
-          <span className={styles.effortName}>{effortLabel}<ChevronRight size={12} /></span>
-          <span className={styles.modelName}>{modelLabel}</span>
-        </button>
-        <Tooltip title={uiText("client.chat.resetToRecommendedReasoningEffort")} styles={{ root: { maxWidth: 400 } }}>
-          <Button type="text" size="small" className={styles.reset} icon={<RotateCcw size={14} />}
-            disabled={!selected || effort === recommended.effort}
-            aria-label={uiText("client.chat.resetToRecommendedReasoningEffort")}
-            onClick={() => onChange(recommended)} />
-        </Tooltip>
-      </div>
-      {levels.length > 0 ? <div className={styles.sliderWrap}>
-        <input type="range" className={styles.slider} min={0} max={Math.max(1, levels.length - 1)} step={1}
-          value={index} disabled={levels.length < 2} aria-label={uiText("client.shared.reasoningEffort")}
-          aria-valuetext={displayText(EFFORT_LABELS[levels[index].reasoningEffort] || levels[index].reasoningEffort)}
-          onChange={(event) => onChange({ model, effort: levels[Number(event.target.value)].reasoningEffort })} />
-        <div className={styles.stops} aria-hidden="true">
-          {levels.map((level) => <i key={level.reasoningEffort} />)}
-        </div>
-      </div> : <p className={styles.hint}>{uiText("client.chat.thisModelDoesNotSupportAdjustableReasoningEffort")}</p>}
-    </div>}
+      onBack={() => setChoosingModel(false)} /> : <ReasoningSlider key={model}
+        model={selected} modelLabel={modelLabel} effort={effort} recommended={recommended.effort}
+        translate={displayText} onChoose={() => setChoosingModel(true)}
+        speed={props.renderSpeed?.(open && !disabled)} onChange={effort => onChange({ model, effort })} />}
   </div>;
   if (!model || (props.disabled && props.error)) {
     const loading = (props.disabled && !props.error) || refreshing;
@@ -142,7 +117,7 @@ export function ModelPicker(props: ModelPickerProps) {
       <span className={styles.triggerModel}>{label}</span>
     </button>;
   }
-  return <Popover trigger="click" placement="topRight" arrow={false} open={open && !disabled}
+  return <Popover trigger="click" placement="topRight" arrow={false} destroyOnHidden open={open && !disabled}
     onOpenChange={changeOpen} content={panel} styles={{ root: { maxWidth: 400 },
       body: { padding: 0, borderRadius: 16, overflow: "hidden", boxShadow: "0 4px 16px rgb(0 0 0 / 8%)" } }}>
     <Tooltip title={unavailable ? uiText(unavailable) : undefined} styles={{ root: { maxWidth: 400 } }}>
@@ -151,7 +126,9 @@ export function ModelPicker(props: ModelPickerProps) {
       aria-label={uiText("client.conversation.modelAndReasoningEffort", { value1: modelLabel, value2: effortLabel })
         + requestSpeedSuffix(props.speed, displayText)}>
       <span className={styles.triggerModel}>{modelLabel}</span>
-      {effortLabel && <span className={styles.triggerEffort}>{effortLabel}</span>}
+      {effortLabel && <span className={styles.triggerEffort}>
+        <EffortLabel effort={effort} translate={displayText} unavailable={!!unavailable} />
+      </span>}
       {speedBolts > 0 && <span className={styles.triggerSpeed} aria-hidden="true" data-speed={props.speed}>
         <span className={styles.speedSeparator}>·</span>
         {Array.from({ length: speedBolts }, (_, index) => <Zap key={index} size="1em" />)}

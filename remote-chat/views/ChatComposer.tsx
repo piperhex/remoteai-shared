@@ -10,7 +10,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, Pause, Play, Plus,
   SlidersHorizontal, Square, X } from 'lucide-react';
 import { COMPOSER_ACTION_LABELS } from '../composerAction';
-import { composerLabel } from '../composer';
+import { mobileComposerLabels } from '../composer';
 import { requestSpeedSuffix } from '../requestSpeed';
 import { useDesktopLayout } from '../../layout/useDesktopLayout';
 import { isDesktopApp } from '../../platform/localBackend';
@@ -104,7 +104,7 @@ export function ChatComposer(props: ComposerProps) {
     if (pickerThread.current === threadId) void draft.addImages(remaining => pickChatImages(files, remaining));
   };
   const ActionIcon = { send: ArrowUp, pause: desktop ? Square : Pause, continue: Play }[action];
-  const label = composerLabel(models, selection, displayText);
+  const { label, accessibleLabel, symbol } = mobileComposerLabels(models, selection, displayText);
   const closeMenus = () => { menu.close(); setAdding(false); };
   const showSettings = () => { closeMenus(); setSettings(true); };
   const placeholder = desktop || isDesktopApp
@@ -219,10 +219,11 @@ export function ChatComposer(props: ComposerProps) {
               updateSettings={updateSettings} settingsBusy={settingsBusy} beforeOpen={closeMenus} />}
             {!desktop && !props.chooseAccount && <button type="button" className="chat-model" onPointerDown={event => event.preventDefault()}
               aria-label={t("client.chat.chatSettings", {
-                value1: label, value2: requestSpeedSuffix(selection.speed, displayText) })}
+                value1: accessibleLabel, value2: requestSpeedSuffix(selection.speed, displayText) })}
               onClick={showSettings}>
-              {compact && <SlidersHorizontal size={20} />}
-              {!compact && <><span>{label}</span><ComposerSpeedIndicator speed={selection.speed} />
+              {compact && !symbol && <SlidersHorizontal size={20} />}
+              {compact && symbol && <span className="chat-model-symbol">{symbol}</span>}
+              {!compact && <><span><bdi>{label}</bdi></span><ComposerSpeedIndicator speed={selection.speed} />
                 <ChevronDown size={12} /></>}
             </button>}
             {props.dictation && <ComposerDictation key={`dictation:${threadId}:${cwd}`} client={props.dictation}

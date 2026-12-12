@@ -39,6 +39,7 @@
   min-width: 0; max-width: 220px; height: 40px; padding: 0 6px; color: var(--app-ink, #25332b);
   border: 0; background: transparent; font: inherit; font-size: 12px; }
 .chat-model span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+.chat-model .chat-model-symbol { min-width: 1em; font-size: 20px; line-height: 1.2; text-align: center; }
 .chat-model svg { flex-shrink: 0; }
 .chat-model .chat-model-speed { display: inline-flex; align-items: center; flex-shrink: 0;
   overflow: visible; direction: ltr; }

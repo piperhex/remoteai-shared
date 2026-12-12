@@ -1,8 +1,9 @@
 import { displayText } from '../../localization/browserClient';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Button, Input, Popover, Tooltip } from 'antd';
-import { Check, ChevronLeft, ChevronRight, RotateCcw, Search } from 'lucide-react';
+import { Input, Popover, Tooltip } from 'antd';
+import { Check, ChevronLeft, Search } from 'lucide-react';
 import { EFFORT_LABELS } from '../composer';
+import { EffortLabel, ReasoningSlider } from '../../conversation/ReasoningSlider';
 import { modelSelectionError, resolveModelSelection } from '../../conversation/modelSelection';
 import { t, useLanguage } from '../../localization/browserClient';
 import type { ComposerProps } from './composerProps';
@@ -13,7 +14,6 @@ import { requestSpeedSuffix } from '../requestSpeed';
 import { ComposerSpeedIndicator } from './ComposerSpeedIndicator';
 import { ModelRefreshButton } from './ModelRefreshButton';
 
-const EFFORT_ORDER = Object.keys(EFFORT_LABELS);
 const MODEL_SEARCH_THRESHOLD = 8;
 
 function moveModelFocus(event: KeyboardEvent<HTMLDivElement>) {
@@ -70,16 +70,14 @@ export function ComposerModelPicker({ models, selection, updateSettings, setting
   const modelLabel = selected?.displayName || model || t("client.shared.syncingModels");
   const effortLabel = displayText(EFFORT_LABELS[effort] || effort);
   const recommended = resolveModelSelection(models, { model, effort: '' });
-  const levels = [...(selected?.supportedReasoningEfforts ?? [])].sort((left, right) =>
-    EFFORT_ORDER.indexOf(left.reasoningEffort) - EFFORT_ORDER.indexOf(right.reasoningEffort));
-  const index = Math.max(0, levels.findIndex(level => level.reasoningEffort === effort));
   const changeOpen = (next: boolean) => {
     if (next) beforeOpen();
     setOpen(next);
     setChoosingModel(false);
   };
   const returnToReasoning = () => { setChoosingModel(false); requestAnimationFrame(() => heading.current?.focus()); };
-  const panel = <div className="composer-model-panel" role="dialog" aria-label={t("client.chat.modelAndReasoningEffort")}
+  const panel = <div className="composer-model-panel"
+    role="dialog" aria-label={t("client.chat.modelAndReasoningEffort")}
     onKeyDown={event => {
       if (event.key === 'Escape') { event.stopPropagation(); changeOpen(false); trigger.current?.focus(); }
     }}>
@@ -87,33 +85,12 @@ export function ComposerModelPicker({ models, selection, updateSettings, setting
       titleAction={<ModelRefreshButton compact ready={ready} refreshModels={refreshModels} />}
       onSelect={value => {
         void updateSettings(resolveModelSelection(models, { model: value, effort: '' })); returnToReasoning();
-      }} /> : <div className="composer-model-reasoning">
-      <div className="composer-model-summary">
-        {selection.speed !== undefined && <span className="composer-model-speed">
-          <RequestSpeedButton speed={selection.speed} busy={settingsBusy} translate={displayText}
-            onChange={speed => { void updateSettings({ speed }); }} />
-        </span>}
-        <button ref={heading} type="button" className="composer-model-heading" aria-label={t("client.shared.chooseModel")}
-          onClick={() => setChoosingModel(true)}>
-          <span className="composer-model-effort">{effortLabel}<ChevronRight size={12} /></span>
-          <span className="composer-model-name">{modelLabel}</span>
-        </button>
-        <Tooltip title={t("client.chat.resetToRecommendedReasoningEffort")} styles={{ root: { maxWidth: 400 } }}>
-          <Button type="text" size="small" className="composer-model-reset" icon={<RotateCcw size={14} />}
-            disabled={!selected || effort === recommended.effort}
-            aria-label={t("client.chat.resetToRecommendedReasoningEffort")}
-            onClick={() => { void updateSettings(recommended); }} />
-        </Tooltip>
-      </div>
-      {levels.length ? <div className="composer-model-slider-wrap">
-        <input type="range" className="composer-model-slider" min={0} max={Math.max(1, levels.length - 1)}
-          step={1} value={index} disabled={levels.length < 2} aria-label={t("client.shared.reasoningEffort")} aria-valuetext={effortLabel}
-          onChange={event => { void updateSettings({ model, effort: levels[Number(event.target.value)].reasoningEffort }); }} />
-        <div className="composer-model-stops" aria-hidden="true">
-          {levels.map(level => <i key={level.reasoningEffort} />)}
-        </div>
-      </div> : <p className="composer-model-hint">{t("client.chat.thisModelDoesNotSupportAdjustableReasoningEffort")}</p>}
-    </div>}
+      }} /> : <ReasoningSlider key={model}
+        model={selected} modelLabel={modelLabel} effort={effort} recommended={recommended.effort}
+        translate={displayText} onChoose={() => setChoosingModel(true)} headingRef={heading}
+        speed={selection.speed !== undefined && <RequestSpeedButton speed={selection.speed}
+          busy={settingsBusy} translate={displayText} onChange={speed => { void updateSettings({ speed }); }} />}
+        onChange={effort => { void updateSettings({ model, effort }); }} />}
   </div>;
   return <Popover trigger="click" placement="topRight" arrow={false} open={open && !!model}
     onOpenChange={changeOpen} content={panel} destroyOnHidden styles={{ root: { maxWidth: 400 },
@@ -126,7 +103,9 @@ export function ComposerModelPicker({ models, selection, updateSettings, setting
         + requestSpeedSuffix(selection.speed, displayText)}
       onKeyDown={event => { if (event.key === 'Escape') changeOpen(false); }}>
       <span className="chat-model-name">{modelLabel}</span>
-      {effortLabel && <span className="chat-model-effort">{effortLabel}</span>}
+      {effortLabel && <span className="chat-model-effort">
+        <EffortLabel effort={effort} translate={displayText} unavailable={!!unavailable} />
+      </span>}
       <ComposerSpeedIndicator speed={selection.speed} />
     </button>
     </Tooltip>
