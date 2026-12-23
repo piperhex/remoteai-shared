@@ -25,7 +25,7 @@ export function GuiChatSettingsButton({ active, settings, textOnly }: {
   const configuring = tab === 'codexConfig';
   const p2p = tab === 'p2p';
   // Keep tab targets in place as larger text would otherwise scroll the strip between focus and click.
-  const panelWidth = configuring ? '1060px' : p2p ? '820px' : 'max(600px, 32em)';
+  const panelWidth = configuring ? '1060px' : p2p ? '820px' : 'max(600px, 38em)';
   useEffect(() => { if (!active) setOpen(false); }, [active]);
   const title = uiText('client.workspaceSettings.codexGuiSettings');
   return <>
@@ -40,6 +40,8 @@ export function GuiChatSettingsButton({ active, settings, textOnly }: {
         { key: 'messages', label: uiText('client.messageQueue.settings'), children: <GuiMessageSettings /> },
         { key: 'proxy', label: uiText('client.proxyWebSocket.tab'),
           children: open && active && tab === 'proxy' && <ProxyWebSocketSettings api={settings.webSockets} /> },
+        { key: 'images', label: uiText('client.imageGeneration.title'),
+          children: open && <ImageAccountSettings api={settings.images} textOnly={textOnly} /> },
         { key: 'p2p', label: uiText('client.p2p.tab'),
           children: open && active && p2p && <P2pSettingsPanel remote={settings.p2p} /> },
         { key: 'home', label: uiText('client.agentHubHome.title'),
@@ -48,8 +50,6 @@ export function GuiChatSettingsButton({ active, settings, textOnly }: {
           children: open && active && configuring && <Suspense fallback={<Spin />}>
             <CodexConfigEditor client={settings.codexConfig} />
           </Suspense> },
-        { key: 'images', label: uiText('client.imageGeneration.title'),
-          children: open && <ImageAccountSettings api={settings.images} textOnly={textOnly} /> },
         { key: 'appearance', label: uiText('client.workspaceSettings.appearance.785d65'),
           children: <GuiAppearanceSettings /> },
       ]} />
