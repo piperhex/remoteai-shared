@@ -6,6 +6,7 @@ import { useGuiLanguage } from '../localization/useGuiLanguage';
 import { uiText } from '../localization/uiText';
 import { GuiAppearanceSettings } from './GuiAppearanceSettings';
 import { GuiMessageSettings } from './GuiMessageSettings';
+import { ProxyWebSocketSettings } from './ProxyWebSocketSettings';
 import { P2pSettingsPanel } from './P2pSettingsPanel';
 import { AgentHubHomeSettings } from './AgentHubHomeSettings';
 import { ImageAccountSettings } from './ImageAccountSettings';
@@ -37,6 +38,8 @@ export function GuiChatSettingsButton({ active, settings, textOnly }: {
       classNames={p2p ? { content: styles.p2pContent } : undefined}>
       <Tabs tabBarGutter={20} activeKey={tab} onChange={setTab} items={[
         { key: 'messages', label: uiText('client.messageQueue.settings'), children: <GuiMessageSettings /> },
+        { key: 'proxy', label: uiText('client.proxyWebSocket.tab'),
+          children: open && active && tab === 'proxy' && <ProxyWebSocketSettings api={settings.webSockets} /> },
         { key: 'p2p', label: uiText('client.p2p.tab'),
           children: open && active && p2p && <P2pSettingsPanel remote={settings.p2p} /> },
         { key: 'home', label: uiText('client.agentHubHome.title'),
