@@ -10,6 +10,7 @@ import { recordRequestError, restoreRequestErrors } from "./turnRequestErrors";
 import { currentRunningTurn } from "../chat/runningTurn";
 import { insertHistoryTurn } from '../chat/turnOrder';
 import { applySavedReview } from "./savedReview";
+import { clearConnectionRetry } from "./connectionRetryHistory";
 
 export function conversation(thread: Thread, previous?: Conversation): Conversation {
   const previousTurns = new Map(previous?.turns.map((turn) => [turn.id, turn]));
@@ -95,11 +96,7 @@ function updateTurnDetails(value: Conversation, event: GuiEvent): Conversation {
 function reduceConversationContent(value: Conversation, event: GuiEvent): Conversation {
   const { method, params } = event;
   if (method === 'turn/connectionRetry/cleared') {
-    const id = params.turnId;
-    if (!id || !params.errorId || !value.turns.some(t => t.id === id && t.connectionRetry?.errorId === params.errorId)) {
-      return value;
-    }
-    return updateTurn(value, id, turn => ({ ...turn, connectionRetry: undefined }));
+    return clearConnectionRetry(value, value.thread.id, params);
   }
   if (method === "turn/review/updated" && params.review) {
     return { ...value, turns: applySavedReview(value.turns, params.review) };

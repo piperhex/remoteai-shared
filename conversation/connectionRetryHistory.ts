@@ -1,4 +1,17 @@
-import type { GuiEvent, Thread, Turn } from './types';
+import type { EventParams, GuiEvent, Thread, Turn } from './types';
+
+/** Ignore cancellations for another conversation, an unloaded turn or a superseded error. */
+export function clearConnectionRetry<T extends Pick<Thread, 'turns'>>(
+  value: T, threadId: string, params: EventParams,
+): T {
+  if (params.threadId !== threadId || !params.turnId || !params.errorId || !value.turns) return value;
+  const index = value.turns.findIndex(turn =>
+    turn.id === params.turnId && turn.connectionRetry?.errorId === params.errorId);
+  if (index < 0) return value;
+  const turns = value.turns.slice();
+  turns[index] = { ...turns[index], connectionRetry: undefined };
+  return { ...value, turns };
+}
 
 /** Countdown ownership never transfers to an offline copy or an older history response. */
 export function withoutConnectionRetries(thread: Thread, cleared?: Map<string, string>): Thread {

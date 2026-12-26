@@ -10,6 +10,7 @@ import { mergeItemLifecycle } from '../../conversation/itemStatus';
 import { TOOL_PREVIEW_CHARS } from '../../chat/historyBudget';
 import { summarizeTool } from '../../conversation/toolDetails';
 import { applySavedReview } from '../../conversation/savedReview';
+import { clearConnectionRetry } from '../../conversation/connectionRetryHistory';
 
 function mergeItems(previous: Item[], incoming: Item[]) {
   const items = [...previous];
@@ -39,16 +40,14 @@ function reduceThread(thread: Thread, event: GuiEvent, bounded: boolean): Thread
   if (method === 'thread/tokenUsage/updated' && params.tokenUsage) {
     return { ...thread, tokenUsage: params.tokenUsage };
   }
+  if (method === 'turn/connectionRetry/cleared') {
+    return clearConnectionRetry(thread, thread.id, params);
+  }
   const id = params.turnId ?? params.turn?.id
     ?? (method === 'error' ? currentRunningTurn(thread.turns ?? [])?.id : undefined);
   if (!id) return thread;
   const turns = [...(thread.turns ?? [])];
   const index = turns.findIndex((turn) => turn.id === id);
-  if (method === 'turn/connectionRetry/cleared') {
-    if (!params.errorId || turns[index]?.connectionRetry?.errorId !== params.errorId) return thread;
-    turns[index] = { ...turns[index], connectionRetry: undefined };
-    return { ...thread, turns };
-  }
   // A delayed error for unloaded history must not create a new active turn at the end of the conversation.
   if (index < 0 && method === 'error') return thread;
   let turn: Turn = turns[index] ?? { id, status: 'inProgress', items: [] };
