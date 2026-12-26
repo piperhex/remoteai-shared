@@ -44,6 +44,11 @@ function reduceThread(thread: Thread, event: GuiEvent, bounded: boolean): Thread
   if (!id) return thread;
   const turns = [...(thread.turns ?? [])];
   const index = turns.findIndex((turn) => turn.id === id);
+  if (method === 'turn/connectionRetry/cleared') {
+    if (!params.errorId || turns[index]?.connectionRetry?.errorId !== params.errorId) return thread;
+    turns[index] = { ...turns[index], connectionRetry: undefined };
+    return { ...thread, turns };
+  }
   // A delayed error for unloaded history must not create a new active turn at the end of the conversation.
   if (index < 0 && method === 'error') return thread;
   let turn: Turn = turns[index] ?? { id, status: 'inProgress', items: [] };
