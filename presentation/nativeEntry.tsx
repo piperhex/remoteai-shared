@@ -73,7 +73,7 @@ async function transfer(type: 'write' | 'store', filename: string, bytes: Uint8A
 
 async function loadFrame() {
   const inline = await request<string>({ type: 'script' });
-  return frameDocument({ inline, nonce: randomUUID().replaceAll('-', '') });
+  return frameDocument({ format: 'presentation', inline, nonce: randomUUID().replaceAll('-', '') });
 }
 
 function saveCopy(name: string, bytes: Uint8Array) { return transfer('write', name, bytes); }
