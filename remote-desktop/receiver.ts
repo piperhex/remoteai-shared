@@ -198,7 +198,7 @@ export class DesktopReceiver {
       if (presentation) stats.videoReceiver = { ...stats.videoReceiver, ...presentation };
       if (selected && !this.nativeSelected) this.diagnostic('path-selected', { transport: 'mesh', rttMs: stats.rttMs });
       this.nativeSelected = selected;
-      if (connected) this.videoDiagnostics.report(this.diagnostic, stats);
+      if (connected) this.videoDiagnostics.report(this.diagnostic, stats, this.media);
       this.measured = stats; this.options.stats({ ...this.hostStats, ...stats }); this.upgrade?.update(stats);
       this.standby?.update(stats.connection === 'direct');
       if (stats.nativeMedia && stats.connection !== 'direct' && this.standby?.fallback()) this.waitForFallback();

@@ -43,7 +43,7 @@ export const DIAGNOSTIC_NUMBERS = [
   'matchedProbes', 'rejectedProbes', 'probeSendErrors', 'probeReceiveErrors', 'handshakeAttempts', 'handshakeFailures',
   'videoSample', 'targetBps', 'minTargetBps', 'sentBps', 'receivedBps', 'capacityBps', 'videoWidth', 'videoHeight',
   'sentFps', 'receivedFps', 'lossBasisPoints', 'videoPackets', 'repairRequests', 'repairs', 'peakWriteMs',
-  'peakFrameMs', 'ackLagMs', 'pendingBytes', 'decodeMs',
+  'peakFrameMs', 'ackLagMs', 'pendingBytes', 'decodeMs', 'sourceWidth', 'sourceHeight', 'renderWidth', 'renderHeight',
 ] as const;
 export const DIAGNOSTIC_BOOLEANS = ['directHealthy', 'relayHealthy', 'ipv6', 'remoteKnown', 'direct',
   'desktopEnabled', 'nativeOnly'] as const;
