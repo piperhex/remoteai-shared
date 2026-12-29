@@ -15,6 +15,7 @@ export const localCliTransport: CliTransport = {
   },
   subscribe: listener => subscribeGuiEvent<{ method: string; params?: CliChange }>('codex-gui-event', event => {
     if (event.method === CLI_GUI_EVENT) listener(event.params);
+    if (event.method === 'connection/restored') listener({ runtime: true });
     if (event.method === 'claudeAccounts/changed') listener({ engine: 'claude', runtime: true });
   }),
 };

@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PetDockApi, PetDockStatus } from './types';
 
-const STATUS_INTERVAL_MS = 2_500;
-
 export function usePetDock(api: PetDockApi) {
   const [status, setStatus] = useState<PetDockStatus | null>(null);
   const [saving, setSaving] = useState(false);
@@ -29,10 +27,15 @@ export function usePetDock(api: PetDockApi) {
 
   useEffect(() => {
     active.current = true;
-    void refresh();
-    const timer = setInterval(() => { void refresh(); }, STATUS_INTERVAL_MS);
-    return () => { active.current = false; clearInterval(timer); };
-  }, [refresh]);
+    const stop = api.subscribe?.(next => {
+      if (!active.current || writing.current) return;
+      revision.current += 1;
+      setStatus(next);
+      setError(current => current === 'loadError' ? null : current);
+    }, () => { void refresh(); });
+    if (!stop) void refresh();
+    return () => { active.current = false; stop?.(); };
+  }, [api, refresh]);
 
   const save = useCallback(async (request: () => Promise<PetDockStatus>) => {
     if (writing.current) return;

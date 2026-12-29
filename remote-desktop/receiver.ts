@@ -44,6 +44,18 @@ export class DesktopReceiver {
   private readonly id = `desktop-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   get sessionId() { return this.id; }
   get closed() { return this.stopped; }
+  watchInputFocus(receive: (focus: import('./protocol').DesktopInputFocus | null) => void, unavailable: () => void) {
+    if (this.stopped || this.capabilities.control === false || !this.capabilities.inputFocus
+      || !this.options.client.watchInputFocus) return;
+    return this.options.client.watchInputFocus(this.id, receive, unavailable);
+  }
+  watchSecurity(receive: (value: import('./security').DesktopSecurity) => void, unavailable: () => void) {
+    if (this.stopped || !this.capabilities.security || !this.options.client.watchSecurity) {
+      unavailable();
+      return () => {};
+    }
+    return this.options.client.watchSecurity(this.id, receive, unavailable);
+  }
   async security(change: DesktopSecurityChange) {
     if (this.stopped || !this.capabilities.security || !this.options.client.security) {
       throw new Error('这台电脑暂不支持此安全选项。');

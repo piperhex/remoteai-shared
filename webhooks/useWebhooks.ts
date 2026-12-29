@@ -4,8 +4,6 @@ import { failure, type Destination, type Draft, type Edit, type InboxEntry, type
   type Webhook, type WebhookClient } from './protocol';
 import { INBOX_CHANGED } from './pending';
 
-const REFRESH_MS = 15_000;
-
 export type Dialog =
   | { kind: 'create' }
   | { kind: 'project'; hook: Webhook }
@@ -50,13 +48,11 @@ function useDashboard(client: WebhookClient) {
     void refresh();
     const changed = () => { void refresh(); };
     const check = () => { if (!document.hidden) void refresh(false); };
-    const timer = window.setInterval(check, REFRESH_MS);
     window.addEventListener(INBOX_CHANGED, changed);
     document.addEventListener('visibilitychange', check);
     return () => {
       generation.current++;
       again.current = false;
-      window.clearInterval(timer);
       window.removeEventListener(INBOX_CHANGED, changed);
       document.removeEventListener('visibilitychange', check);
     };
