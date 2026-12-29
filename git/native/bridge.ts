@@ -1,6 +1,7 @@
 import type { GitClient } from '../../remote-chat/gitTypes';
 import type { Call, DeviceActions, GitReply, GitWatch } from './protocol';
-import { GIT_WORKFLOW } from '../../remote-chat/gitExtras/protocol';
+import { GIT_WORKFLOW, projectStatusWatch } from '../../remote-chat/gitExtras/protocol';
+import { getGuiToolWatch } from '../../remote-chat/toolUpdates';
 
 const unavailable = 'client.gitStaging.unavailable';
 const invalid = 'client.git.invalidFileInformationRefreshAndTryAgain';
@@ -40,7 +41,9 @@ export function createGitBridge(client: GitClient, cwd: string, device: DeviceAc
     if (!state.connected || !state.active || subscriptions.size >= 16) { reject(); return; }
     try {
       const { operation, cwd: root, tool, request, skip, autoMessage } = message.input;
-      const watch = operation === GIT_WORKFLOW ? client.checks?.watch : client.watch;
+      const project = projectStatusWatch(message.input);
+      const watch = project ? client.sync && (getGuiToolWatch(client.sync) ?? client.watch)
+        : operation === GIT_WORKFLOW ? client.checks?.watch : client.watch;
       if (!watch) throw new Error(unavailable);
       let input: Record<string, unknown>;
       if (operation === 'guiGitSettings' && autoMessage === undefined) input = { operation };
@@ -48,6 +51,7 @@ export function createGitBridge(client: GitClient, cwd: string, device: DeviceAc
         checkRoot(root);
         if (operation === 'guiGitChanges' || operation === 'guiGitRepository') input = { operation, cwd: root };
         else if (operation === 'guiGitHistory' && (skip === undefined || skip === 0)) input = { operation, cwd: root, skip: 0 };
+        else if (project) input = project;
         else if (operation === GIT_WORKFLOW && tool === 'checks' && (request as { action?: string })?.action === 'snapshot') {
           input = { operation, cwd: root, tool, request: { action: 'snapshot' } };
         } else throw new Error(invalid);

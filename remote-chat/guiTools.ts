@@ -66,7 +66,7 @@ export function createGuiToolsClient(request: <T>(body: object) => Promise<T>,
   nativeMedia?: import('../remote-desktop/nativeMedia').NativeMediaFactory,
   stream?: import('../port-mapping/socket').MappingSocketFactory, watch?: WatchGuiTool) {
   const files = createGuiFilesClient(request, stream);
-  const workflows: Partial<GitExtensions> = gitExtensions(call => request({ operation: GIT_WORKFLOW, ...call }));
+  const workflows: Partial<GitExtensions> = gitExtensions(call => request({ operation: GIT_WORKFLOW, ...call }), watch);
   const review = createReviewClient(request);
   // Project checks follow the selected project computer. Conversation-level review stays on its agent.
   const checks: Pick<GitClient, 'checks'> = { checks: {

@@ -1,6 +1,7 @@
 import type { GitClient } from '../../remote-chat/gitTypes';
 import type { DeviceActions, GitReply, Method, Methods } from './protocol';
-import type { WatchGuiTool } from '../../remote-chat/toolUpdates';
+import { withGuiToolWatch, type WatchGuiTool } from '../../remote-chat/toolUpdates';
+import type { SyncClient } from '../../remote-chat/gitExtras/sync';
 
 const REPLY_TIMEOUT = 5 * 60_000;
 interface Pending {
@@ -75,7 +76,7 @@ export function createDocumentClient(post: (text: string) => void) {
     resolveConflict: input => request('resolveConflict', input),
     continueIntegration: (cwd, version) => request('continueIntegration', cwd, version),
     staging: (cwd, input) => request('staging', cwd, input),
-    sync: (cwd, input) => request('sync', cwd, input),
+    sync: withGuiToolWatch<SyncClient>((cwd, input) => request('sync', cwd, input), watch),
     timeline: (cwd, input) => request('timeline', cwd, input),
     workspace: (cwd, input) => request('workspace', cwd, input),
   };
