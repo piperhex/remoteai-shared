@@ -3,17 +3,17 @@ import { uiText } from '../localization/uiText';
 import { useGuiLanguage } from '../localization/useGuiLanguage';
 import { maskAccountEmail } from './privacy';
 import { AntigravityUsageDetails } from './AntigravityUsage';
-import { AntigravityAccountDialogs } from './AntigravityAccountActions';
+import { AntigravityAccountDialogs, AntigravityExternalButton } from './AntigravityAccountActions';
 import { useAntigravityAccounts } from './useAntigravityAccounts';
 import { accountSourceLabel } from './source';
 import { antigravityPlan, type AntigravityAccount, type AntigravityTransport } from './antigravityAccounts';
 
-export function AntigravityAccountsPanel({ transport, ready, privacyMode = true }: {
-  transport: AntigravityTransport; ready: boolean; privacyMode?: boolean;
+export function AntigravityAccountsPanel({ transport, ready, privacyMode = true, revision }: {
+  transport: AntigravityTransport; ready: boolean; privacyMode?: boolean; revision?: number;
 }) {
   useGuiLanguage();
   const { token } = theme.useToken();
-  const manager = useAntigravityAccounts(transport, ready);
+  const manager = useAntigravityAccounts(transport, ready, revision);
   const { accounts, loading, busy, error, reload, setDialog, perform } = manager;
   return <section style={{ margin: '1em', padding: '1.25em', borderRadius: token.borderRadiusLG,
     border: `1px solid ${token.colorBorderSecondary}`, background: token.colorBgContainer }}>
@@ -39,11 +39,12 @@ export function AntigravityAccountsPanel({ transport, ready, privacyMode = true 
           { title: uiText('client.officialAccounts.source'), key: 'source',
             render: () => <Tag>{accountSourceLabel({ accountSource: 'antigravity' })}</Tag> },
           { key: 'actions', render: (_, account) => <Space wrap size={4}>
+            <AntigravityExternalButton manager={manager} account={account} />
             <Button size="small" disabled={busy || !ready} onClick={() => void perform('refresh', account.id)}>
               {uiText('client.officialAccounts.refresh')}</Button>
             <Button size="small" disabled={busy || !ready} onClick={() => setDialog({ kind: 'login', id: account.id })}>
               {uiText('client.officialAccounts.reauthorize')}</Button>
-            <Button size="small" danger disabled={busy || !ready}
+            <Button size="small" danger disabled={busy || !ready || account.active}
               onClick={() => setDialog({ kind: 'remove', id: account.id })}>
               {uiText('client.officialAccounts.remove')}</Button>
           </Space> },
