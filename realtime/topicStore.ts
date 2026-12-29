@@ -8,6 +8,9 @@ const retained = new Set([
 ]);
 
 export function publishClientUpdate(topic: string, data: unknown) {
+  // A local null marker means the server explicitly rejected this topic as unknown.
+  // Keep a real snapshot across reconnects to older nodes, and bootstrap only once.
+  if (topic === 'port-mappings' && data === null && snapshots.has(topic)) return;
   // Never retain credentials or replay a previous mutation to a newly opened view.
   if (topic !== 'unavailable') snapshots.delete('unavailable');
   if (retained.has(topic)) snapshots.set(topic, data);

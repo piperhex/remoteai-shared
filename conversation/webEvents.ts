@@ -103,17 +103,22 @@ function start() {
   } };
 }
 
-export async function subscribeGuiEvent<T>(name: string, callback: (payload: T) => void) {
-  if (isDesktopApp) return listen<T>(name, ({ payload }) => callback(payload));
-  const receive: Subscriber = payload => callback(payload as T);
+function addListener(name: string, receive: Subscriber) {
   const listeners = subscribers.get(name) ?? new Set<Subscriber>();
   listeners.add(receive);
   subscribers.set(name, listeners);
-  const stop = () => {
+  return () => {
     if (!listeners.delete(receive)) return;
     if (!listeners.size && subscribers.get(name) === listeners) subscribers.delete(name);
     if (!subscribers.size) { session?.stop(); session = undefined; }
   };
+}
+
+export async function subscribeGuiEvent<T>(name: string, callback: (payload: T) => void, restored?: () => void) {
+  if (isDesktopApp) return listen<T>(name, ({ payload }) => callback(payload));
+  const remove = addListener(name, payload => callback(payload as T));
+  const removeRecovery = restored && addListener('hosted-events-restored', () => restored());
+  const stop = () => { removeRecovery?.(); remove(); };
   try {
     // Establish the replay cursor before starting Codex so early notifications cannot be lost.
     await (session ??= start()).ready;

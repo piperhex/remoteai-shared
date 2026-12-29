@@ -69,7 +69,9 @@ export class ClientUpdatesConnection {
         this.subscribed.clear();
       },
       failed: code => {
-        if (code !== 4001 && !this.everReady && !this.usedFallback) {
+        // A protocol or policy rejection proves a server is present. Do not try legacy reads.
+        if (code === 1008 || (code !== undefined && code >= 4000 && code < 5000)) this.usedFallback = true;
+        if (!this.everReady && !this.usedFallback) {
           this.usedFallback = true;
           options.fallback?.();
         }
@@ -105,6 +107,7 @@ export class ClientUpdatesConnection {
     }
     const topic = typeof message.topic === 'string' ? message.topic : undefined;
     if (message.type === 'error' && (!topic || this.topics.includes(topic))) {
+      if (message.code === 'unknown_topic' && (!this.ready || !topic || this.subscribed.has(topic))) return false;
       this.options.error?.(topic, typeof message.code === 'string' ? message.code : undefined);
     }
     if (!this.ready) return false;

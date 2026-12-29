@@ -28,11 +28,13 @@ export class MappingSync {
   private synced = false;
   private readonly listeners = new Set<() => void>();
   private readonly key: string;
+  private readonly deviceId?: string;
 
   constructor(private readonly service: PortForwardingService, private readonly options: {
     scope: string; storage: MappingStorage; exchange: MappingExchange; environment?: MappingSyncEnvironment;
   }) {
     this.key = 'codex-port-mapping-sync:' + options.scope;
+    this.deviceId = mappingSyncScope(options.scope)?.deviceId;
     this.pending = this.readPending();
     this.environment = options.environment ?? browserMappingEnvironment;
   }
@@ -47,7 +49,7 @@ export class MappingSync {
   start = () => {
     this.disposed = false;
     const generation = ++this.generation;
-    const deviceId = mappingSyncScope(this.options.scope)?.deviceId;
+    const deviceId = this.deviceId;
     this.waiting = !!deviceId;
     this.pushed = undefined;
     this.service.applySaved(mergeMappings(this.service.snapshot(), this.pending));
@@ -58,7 +60,13 @@ export class MappingSync {
       this.requestRefresh();
     });
     const stopRecovery = watchMappingRecovery(this.environment, this.retryEdits);
+    const bootstrap = () => {
+      if (!this.waiting) return;
+      this.waiting = false;
+      this.requestRefresh();
+    };
     const stopUpdates = deviceId && subscribeClientUpdate('port-mappings', data => {
+      if (data === null) return bootstrap();
       if (!data || typeof data !== 'object' || !('devices' in data) || !data.devices ||
         typeof data.devices !== 'object' || Array.isArray(data.devices)) return;
       const documents = data.devices as Record<string, MappingDocument>;
@@ -71,11 +79,7 @@ export class MappingSync {
       this.pushed = remote;
       this.requestRefresh();
     });
-    const stopFallback = deviceId && subscribeClientUpdate('unavailable', () => {
-      if (!this.waiting) return;
-      this.waiting = false;
-      this.requestRefresh();
-    });
+    const stopFallback = deviceId && subscribeClientUpdate('unavailable', bootstrap);
     if (!deviceId) this.requestRefresh();
     return () => {
       if (generation !== this.generation) return;
@@ -124,6 +128,9 @@ export class MappingSync {
   private async synchronize(obsolete: () => boolean) {
     let remote = this.pushed ?? readMappingDocument(await this.options.exchange());
     if (obsolete()) return;
+    // Keep the initial legacy revision for CAS writes. A newer push may have raced the read.
+    if (this.pushed && this.pushed.revision >= remote.revision) remote = this.pushed;
+    else if (this.deviceId) this.pushed = remote;
     // A failed write must not prevent valid remote changes from reaching this device.
     this.applyRemote(remote);
     // A conflicting write includes the latest document, so retry once without a separate GET.

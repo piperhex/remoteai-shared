@@ -58,6 +58,9 @@ export interface DesktopSignal {
 export interface DesktopSignalReply {
   candidates: RTCIceCandidateInit[]; sdp?: string; generation?: number; committed?: boolean;
 }
+export type IceTarget = { directUpgrade?: { generation: number }; relayStandby?: { generation: number } };
+export type WatchDesktopIce = (target: IceTarget, receive: (reply: DesktopSignalReply) => void,
+  unavailable: () => void) => () => void;
 export interface DesktopStats {
   videoCodec?: DesktopVideoCodec; captureMethod?: 'DXGI' | 'WGC' | 'GDI';
   hardwareEncoding?: boolean; hardwareDecoding?: boolean;
@@ -84,6 +87,7 @@ export type DesktopInput =
   | { kind: 'keyboard'; code: string; down: boolean }
   | { kind: 'key'; key: 'enter' | 'backspace' | 'escape' | 'tab' | 'desktop' | 'windows' };
 export interface DesktopClient {
+  watchIce?(id: string, ...args: Parameters<WatchDesktopIce>): () => void;
   watchInputFocus?(id: string, receive: (focus: DesktopInputFocus | null) => void, unavailable: () => void): () => void;
   watchSecurity?(id: string, receive: (state: DesktopSecurity) => void, unavailable: () => void): () => void;
   security?(id: string, change: DesktopSecurityChange): Promise<DesktopSecurity>;
@@ -107,6 +111,8 @@ export function desktopClient(request: <T>(body: object) => Promise<T>,
   return {
     diagnostic,
     nativeMedia,
+    watchIce: watch && ((id, target, receive, unavailable) =>
+      watch({ operation: DESKTOP_OPERATION, action: 'iceCandidates', id, ...target }, receive, unavailable)),
     watchSecurity: watch && ((id, receive, unavailable) =>
       watch({ operation: DESKTOP_OPERATION, action: 'security', id, change: {} }, receive, unavailable)),
     watchInputFocus: watch && ((id, receive, unavailable) =>

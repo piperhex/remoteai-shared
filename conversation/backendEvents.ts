@@ -3,6 +3,10 @@ import { HostedEventsUnavailable, subscribeGuiEvent } from './webEvents';
 interface ListenerOptions {
   ready?: () => void;
   unavailable?: () => void;
+  /** Report the first failure even when policy forbids a fallback read. */
+  failed?: (error: unknown) => void;
+  /** Refresh state missed before a successful retry or during a hosted replay gap. */
+  restored?: () => void;
 }
 
 /** After the first cursor the socket owns reconnection. A failed initial handshake
@@ -15,12 +19,16 @@ export function listenGuiEvent<T>(name: string, receive: (value: T) => void, opt
   let notified = false;
   const connect = () => {
     if (stopped) return;
-    void subscribeGuiEvent<T>(name, value => { if (!stopped) receive(value); }).then(stop => {
+    const restored = options.restored && (() => { if (!stopped) options.restored?.(); });
+    void subscribeGuiEvent<T>(name, value => { if (!stopped) receive(value); }, restored).then(stop => {
       if (stopped) { stop(); return; }
       unsubscribe = stop;
-      options.ready?.();
+      if (notified && !options.ready) restored?.();
+      else options.ready?.();
     }, error => {
-      if (stopped || error instanceof HostedEventsUnavailable && !error.retry) return;
+      if (stopped) return;
+      if (!notified) options.failed?.(error);
+      if (stopped || (error instanceof HostedEventsUnavailable && !error.retry)) return;
       if (error instanceof HostedEventsUnavailable) {
         retry = setTimeout(connect, delay);
         delay = Math.min(delay * 2, 30_000);
@@ -45,9 +53,10 @@ export function subscribeHostedBackendEvent<T>(
 
 /** State invalidations must refresh once after a replay gap, even if the original event was evicted. */
 export function subscribeHostedInvalidation(name: string, refresh: () => void | Promise<void>): () => void {
-  const changed = subscribeHostedBackendEvent(name, refresh);
-  const restored = subscribeHostedBackendEvent<{ method?: string }>('codex-gui-event', (event) => {
-    if (event.method === 'connection/restored') return refresh();
-  });
-  return () => { changed(); restored(); };
+  let stopped = false;
+  const invalidate = () => {
+    void Promise.resolve().then(() => { if (!stopped) return refresh(); }).catch(() => undefined);
+  };
+  const stop = listenGuiEvent(name, invalidate, { restored: invalidate });
+  return () => { stopped = true; stop(); };
 }
