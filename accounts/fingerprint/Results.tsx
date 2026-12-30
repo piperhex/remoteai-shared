@@ -18,14 +18,20 @@ export function ConfirmCheck({ targets, disabled, start, retry }: {
   const title = uiText(retry ? 'client.modelFingerprint.retry' : 'client.modelFingerprint.start');
   return <Popconfirm title={uiText('client.modelFingerprint.confirm', { count })}
     styles={{ root: { maxWidth: 'min(400px, 90vw)' } }} disabled={disabled || !count}
-    okText={title} onConfirm={() => start(targets)}>
+    okText={title} onConfirm={() => { start(targets); }}>
     <Button disabled={disabled || !count} icon={retry && <RotateCw size={13} />}
       type={retry ? 'text' : 'primary'} size={retry ? 'small' : 'middle'}>{title}</Button>
   </Popconfirm>;
 }
 
 function percent(value: number) {
-  return value.toLocaleString(guiLocale(), { style: 'percent', maximumFractionDigits: 1 });
+  const format = (fraction: number) => fraction.toLocaleString(guiLocale(),
+    { style: 'percent', maximumFractionDigits: 1 });
+  // Rounding a relative probability to 0% or 100% can imply certainty about the model.
+  const step = 0.001;
+  if (value < step) return `<${format(step)}`;
+  if (value > 1 - step) return `>${format(1 - step)}`;
+  return format(value);
 }
 
 function Metrics({ progress }: { progress: Progress }) {
