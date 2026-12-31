@@ -63,7 +63,7 @@ export function AntigravityOptions({ matches, last, model, searching, onSelect, 
     if (!rows.length) return null;
     const title = label === 'Image' ? imageLabel : label;
     const fold = label === 'Gemini 2.x' && !searching;
-    return <div key={label} role="group" aria-label={title}>
+    return <div key={label} className={styles.group} data-family={label} role="group" aria-label={title}>
       {fold ? <button type="button" className={styles.section} aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}>{label}{expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}</button>
         : <div className={styles.section}>{title}</div>}
