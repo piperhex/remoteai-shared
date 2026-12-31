@@ -1,0 +1,15 @@
+.section {
+  display: flex; align-items: center; gap: 4px; width: 100%; padding: 6px 12px 2px;
+  font: inherit; font-weight: 600; color: var(--effort-muted); background: transparent; border: 0;
+  &[aria-expanded] { cursor: pointer; padding-block: 8px; }
+}
+.versions {
+  display: flex; margin: 0 10px 10px; padding: 3px; gap: 2px;
+  border: 1px solid var(--effort-border); border-radius: 10px;
+  button {
+    flex: 1; min-width: 0; padding: 5px 2px; border: 0; border-radius: 7px;
+    font: inherit; color: inherit; background: transparent; cursor: pointer; overflow-wrap: anywhere;
+    &:hover, &[aria-pressed=true] { background: color-mix(in srgb, currentColor 10%, transparent); }
+    &[aria-pressed=true] { font-weight: 600; box-shadow: inset 0 0 0 1px currentColor; }
+  }
+}
